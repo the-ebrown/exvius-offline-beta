@@ -1,0 +1,16 @@
+# Local portable toolchains & virtualenvs
+.tools/
+
+# APK decompile / intermediate build workspace
+.build/
+
+# Built signed APKs & custom data pack zips (uploaded to GitHub Releases)
+dist/
+
+# Private Android signing keystore & credentials (NEVER commit!)
+keystore/
+
+# OS / Python ignores
+.DS_Store
+__pycache__/
+*.py[cod]

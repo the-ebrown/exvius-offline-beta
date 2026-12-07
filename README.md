@@ -1,32 +1,51 @@
-# Exvius Offline (beta)
+# Exvius Custom
 
-**Beta builds of Exvius Offline for testing before they reach the main app.**
+**Custom-modded fork of [Elvlin/exvius-offline-beta](https://github.com/Elvlin/exvius-offline-beta) with custom house rules, units, and items.**
 
-**[Download the beta APK](https://github.com/Elvlin/exvius-offline-beta/releases/download/v0.2.4/exvius-offline-v0.2.4-beta.apk)**
+**[Download Exvius Custom APK](https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.4-custom.1/exvius-custom-v0.2.4-custom.1.apk)**
 
-[What changed in v0.2.4](https://github.com/Elvlin/exvius-offline-beta/releases/tag/v0.2.4)
-
-Every new version comes here first. Once it is tested and confirmed working, it is released in the main app at [Elvlin/exvius-offline](https://github.com/Elvlin/exvius-offline).
+[View Releases](https://github.com/the-ebrown/exvius-offline-beta/releases)
 
 This is an unofficial fan project. It is not affiliated with Square Enix or gumi.
 
-## Install
+## Install (Side-by-Side Safe)
 
-1. [Download the beta APK](https://github.com/Elvlin/exvius-offline-beta/releases/download/v0.2.4/exvius-offline-v0.2.4-beta.apk) from the [release page](https://github.com/Elvlin/exvius-offline-beta/releases/tag/v0.2.4).
-2. Install it on an **Android 7.0 or newer phone with 64-bit ARM support**.
-3. Open it with an internet connection. A fresh install downloads about **21 GB** of game data. Allow about **24 GB of free space** for setup.
+1. [Download the Exvius Custom APK](https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.4-custom.1/exvius-custom-v0.2.4-custom.1.apk) from the [Releases page](https://github.com/the-ebrown/exvius-offline-beta/releases).
+2. Install it on an **Android 7.0 or newer device/emulator with 64-bit ARM support**.
+3. Open **Exvius Custom** (the crimson Neo Vision icon) with an internet connection. A fresh install downloads base game packs from upstream plus any custom data packs from this repository (~21–24 GB free space recommended).
 
-The beta is a separate app (`com.exvius.vision.elvlin`). It installs beside the main app, keeps its own storage and its own saves, and updates only from this page.
+`Exvius Custom` uses its own isolated package ID (`com.exvius.vision.ebrown`), so it installs safely alongside both stable `Exvius Offline` and `Exvius Offline (beta)` with completely separate storage and save slots.
 
 ## Saves
 
-- Both apps use the same save format. **Save management > Export save** in one app makes a file that **Import save** in the other app reads.
-- [`save/exvius-beta-test-save.zip`](save/exvius-beta-test-save.zip) is a fresh test save with maxed gil, Lapis, summon tickets and raid coins, so you can try everything. Import it with **Save management > Import save**.
+- Compatible with Exvius Offline saves via **Save management > Export save** and **Import save**.
+- [`save/exvius-beta-test-save.zip`](save/exvius-beta-test-save.zip) is a fresh test save with maxed gil, Lapis, summon tickets, and raid coins.
+
+## Building & Publishing Releases
+
+1. **Bootstrap local portable tools (one-time, no `sudo` required):**
+   ```bash
+   python3 scripts/setup_tools.py
+   ```
+2. **Build & sign `Exvius Custom` APK (and update `latest.json` / `app.json`):**
+   ```bash
+   python3 scripts/build_release.py build --tag v0.2.4-custom.1
+   ```
+   *(Optional smali/resource overrides placed in `overrides/apk/` are automatically layered into the APK before compiling.)*
+3. **Sideload locally over USB / emulator (`adb`):**
+   ```bash
+   python3 scripts/build_release.py install
+   ```
+4. **Bundle modded data tables/assets into an overlay `.zip` pack:**
+   ```bash
+   python3 scripts/build_release.py pack ./mods/my-pack --id custom-r1 --tag data-custom-r1
+   ```
+5. **Publish a GitHub Release on `the-ebrown/exvius-offline-beta`:**
+   ```bash
+   # Authenticate once if needed: .tools/gh/gh_*/bin/gh auth login
+   python3 scripts/build_release.py publish --tag v0.2.4-custom.1
+   ```
 
 ## If the game data check does not start
 
 See [`update/HOW TO INSTALL.txt`](update/HOW%20TO%20INSTALL.txt).
-
-## Report a bug
-
-Use the in-game bug report button, or open an issue on the [main repository](https://github.com/Elvlin/exvius-offline/issues) and say that it is the beta.

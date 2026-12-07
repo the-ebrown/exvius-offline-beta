@@ -1,0 +1,9 @@
+{
+  "app_name": "Exvius Custom",
+  "package_name": "com.exvius.vision.ebrown",
+  "upstream_package_name": "com.exvius.vision.elvlin",
+  "fork_repo": "the-ebrown/exvius-offline-beta",
+  "upstream_repo": "Elvlin/exvius-offline-beta",
+  "icon_master": "branding/icon_master.png",
+  "icon_background_rgba": [36, 6, 18, 255]
+}

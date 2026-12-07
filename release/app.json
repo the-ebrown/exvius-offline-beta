@@ -1,8 +1,8 @@
 {
-  "version": "0.2.4",
-  "versionName": "offline.2.4",
+  "version": "0.2.4-custom.1",
+  "versionName": "custom.0.2.4-custom.1",
   "versionCode": 9138,
-  "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/v0.2.4/exvius-offline-v0.2.4-beta.apk",
-  "size": 42052824,
-  "sha256": "129467adb53ed164a110f59d56a6907bf1ea3b1d8ab3ea998a420fa6a2493c4b"
+  "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.4-custom.1/exvius-custom-v0.2.4-custom.1.apk",
+  "size": 55710087,
+  "sha256": "a4e937cd4410fe7c0cfac942e39f08358140d49891f0c6fd05d47b26bf5fbf1e"
 }

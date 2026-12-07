@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+"""
+Build, patch, sign, sideload, package custom data packs, and publish GitHub Releases
+for Exvius Custom (com.exvius.vision.ebrown).
+
+Usage examples:
+  # 1. Build & sign a custom APK from the latest upstream APK and update manifests:
+  python3 scripts/build_release.py build --tag v0.2.4-custom.1
+
+  # 2. Sideload the built APK onto a connected Android device/emulator via adb:
+  python3 scripts/build_release.py install
+
+  # 3. Bundle a folder of modded game files into an overlay .zip pack and add to latest.json:
+  python3 scripts/build_release.py pack ./mods/my-units --id custom-units-r1 --tag data-custom-r1
+
+  # 4. Publish the GitHub Release (creates tag + uploads signed APK or pack zip):
+  python3 scripts/build_release.py publish --tag v0.2.4-custom.1
+"""
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = ROOT / ".tools"
+
+# Re-exec inside .tools/venv/bin/python3 automatically if Pillow isn't in current Python
+try:
+    from PIL import Image
+except ImportError:
+    venv_dir = TOOLS_DIR / "venv"
+    venv_py = venv_dir / "bin" / "python3"
+    if venv_py.exists() and Path(sys.prefix).resolve() != venv_dir.resolve():
+        os.execv(str(venv_py), [str(venv_py), *sys.argv])
+    sys.exit("Pillow is missing. Run: python3 scripts/setup_tools.py")
+
+
+DPI_BUCKETS = {
+    "ldpi": (36, 81),
+    "mdpi": (48, 108),
+    "hdpi": (72, 162),
+    "xhdpi": (96, 216),
+    "xxhdpi": (144, 324),
+    "xxxhdpi": (192, 432),
+}
+
+
+def load_config() -> dict:
+    return json.loads((ROOT / "branding" / "config.json").read_text(encoding="utf-8"))
+
+
+def find_tool(pattern: str, fallback_cmd: str | None = None) -> str:
+    matches = sorted(TOOLS_DIR.glob(pattern))
+    if matches:
+        return str(matches[-1])
+    if fallback_cmd:
+        found = shutil.which(fallback_cmd)
+        if found:
+            return found
+    sys.exit(f"Missing required tool ({pattern}). Run: python3 scripts/setup_tools.py")
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def ensure_keystore(java_bin: str) -> tuple[Path, str, str, str]:
+    """Return (keystore_path, alias, storepass, keypass), supporting CI env vars or local keystore/."""
+    ks_dir = ROOT / "keystore"
+    ks_dir.mkdir(exist_ok=True)
+
+    if os.environ.get("KEYSTORE_BASE64"):
+        ks_path = ROOT / ".build" / "ci-signing.jks"
+        ks_path.parent.mkdir(parents=True, exist_ok=True)
+        ks_path.write_bytes(base64.b64decode(os.environ["KEYSTORE_BASE64"]))
+        alias = os.environ["KEY_ALIAS"]
+        storepass = os.environ["KEYSTORE_PASSWORD"]
+        keypass = os.environ.get("KEY_PASSWORD", storepass)
+        return ks_path, alias, storepass, keypass
+
+    cfg_file = ks_dir / "keystore.json"
+    ks_file = ks_dir / "exvius-custom.jks"
+    if cfg_file.exists() and ks_file.exists():
+        cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+        return ROOT / cfg["keystore"], cfg["alias"], cfg["storepass"], cfg["keypass"]
+
+    print("Generating new local signing keystore in keystore/exvius-custom.jks...")
+    pw = secrets.token_urlsafe(24)
+    alias = "exvius-custom"
+    keytool = str(Path(java_bin).parent / "keytool")
+    subprocess.run(
+        [
+            keytool,
+            "-genkeypair",
+            "-v",
+            "-keystore",
+            str(ks_file),
+            "-storetype",
+            "PKCS12",
+            "-alias",
+            alias,
+            "-keyalg",
+            "RSA",
+            "-keysize",
+            "2048",
+            "-validity",
+            "10000",
+            "-storepass",
+            pw,
+            "-keypass",
+            pw,
+            "-dname",
+            "CN=Exvius Custom, OU=Modding, O=the-ebrown, L=Local, S=NA, C=US",
+        ],
+        check=True,
+    )
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "keystore": "keystore/exvius-custom.jks",
+                "alias": alias,
+                "storepass": pw,
+                "keypass": pw,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    os.chmod(ks_file, 0o600)
+    os.chmod(cfg_file, 0o600)
+    return ks_file, alias, pw, pw
+
+
+def find_default_base_apk() -> Path:
+    apks = sorted((ROOT / "release").glob("exvius-offline-*-beta.apk"), key=lambda p: p.stat().st_mtime)
+    if not apks:
+        sys.exit("No upstream base APK found in release/. Pass --base-apk <path>.")
+    return apks[-1]
+
+
+def patch_manifest(manifest_path: Path, cfg: dict) -> None:
+    text = manifest_path.read_text(encoding="utf-8")
+    old_pkg = cfg["upstream_package_name"]
+    new_pkg = cfg["package_name"]
+    app_name = cfg["app_name"]
+
+    if old_pkg not in text:
+        sys.exit(f"Expected upstream package '{old_pkg}' in AndroidManifest.xml, but it was not found.")
+
+    text = text.replace(old_pkg, new_pkg)
+    text = text.replace('android:label="Exvius Offline"', f'android:label="{app_name}"')
+    text = text.replace('android:label="Exvius"', f'android:label="{app_name}"')
+    manifest_path.write_text(text, encoding="utf-8")
+
+
+def patch_apktool_yml(yml_path: Path, version_code: int, version_name: str) -> None:
+    text = yml_path.read_text(encoding="utf-8")
+    text, n1 = re.subn(r"(^\s*versionCode:\s*)\S+", rf"\g<1>{version_code}", text, flags=re.MULTILINE)
+    text, n2 = re.subn(r"(^\s*versionName:\s*).+$", rf"\g<1>{version_name}", text, flags=re.MULTILINE)
+    if n1 == 0 or n2 == 0:
+        sys.exit("Failed to update versionCode/versionName in apktool.yml.")
+    yml_path.write_text(text, encoding="utf-8")
+
+
+def patch_smali(work_dir: Path, cfg: dict) -> None:
+    upstream_repo = cfg["upstream_repo"]
+    fork_repo = cfg["fork_repo"]
+    app_name = cfg["app_name"]
+
+    # Find DataUpdates.smali across smali_classes*
+    matches = list(work_dir.glob("smali*/com/exvius/local/DataUpdates.smali"))
+    if not matches:
+        sys.exit("Could not locate com/exvius/local/DataUpdates.smali in decompiled APK.")
+    du_path = matches[0]
+    du_text = du_path.read_text(encoding="utf-8")
+
+    old_latest = f"https://raw.githubusercontent.com/{upstream_repo}/main/data/latest.json"
+    new_latest = f"https://raw.githubusercontent.com/{fork_repo}/main/data/latest.json"
+    if old_latest not in du_text:
+        sys.exit(f"Expected manifest URL '{old_latest}' not found in DataUpdates.smali.")
+    du_text = du_text.replace(old_latest, new_latest)
+
+    # Allow release asset downloads from BOTH upstream (23.4 GB base packs) and fork (APK + custom packs)
+    old_assets = f"https://github.com/{upstream_repo}/releases/download/"
+    escaped_up = upstream_repo.replace(".", r"\\.")
+    escaped_fork = fork_repo.replace(".", r"\\.")
+    allowed_regex = rf"https://github\\.com/({escaped_up}|{escaped_fork})/releases/download/.+"
+
+    # Update static field annotation if present
+    du_text = du_text.replace(f'"{old_assets}"', f'"{allowed_regex}"', 1) if f'= "{old_assets}"' in du_text else du_text
+
+    # Locate the method body that loads const-string vX, old_assets and switch its startsWith checks to matches()
+    pattern = re.compile(
+        r'(const-string\s+([vp]\d+),\s*"' + re.escape(old_assets) + r'")(.*?\.end method)',
+        re.DOTALL,
+    )
+    m = pattern.search(du_text)
+    if not m:
+        sys.exit(f"Could not locate release URL validation constant '{old_assets}' in DataUpdates.smali.")
+
+    reg = m.group(2)
+    method_tail = m.group(3)
+    sw_pattern = re.compile(
+        rf"invoke-virtual \{{([vp]\d+), {re.escape(reg)}\}}, Ljava/lang/String;->startsWith\(Ljava/lang/String;\)Z"
+    )
+    patched_tail, sw_count = sw_pattern.subn(
+        rf"invoke-virtual {{\1, {reg}}}, Ljava/lang/String;->matches(Ljava/lang/String;)Z",
+        method_tail,
+    )
+    if sw_count < 2:
+        sys.exit(f"Expected >=2 URL startsWith checks using {reg} in DataUpdates.smali, found {sw_count}.")
+
+    replacement = f'const-string {reg}, "{allowed_regex}"' + patched_tail
+    du_text = du_text[: m.start()] + replacement + du_text[m.end() :]
+    du_path.write_text(du_text, encoding="utf-8")
+
+    # Update download screen title in DataDownloadActivity.smali
+    dda_matches = list(work_dir.glob("smali*/com/exvius/local/DataDownloadActivity.smali"))
+    if dda_matches:
+        dda_path = dda_matches[0]
+        dda_text = dda_path.read_text(encoding="utf-8")
+        dda_text = dda_text.replace('"Exvius Offline"', f'"{app_name}"')
+        dda_path.write_text(dda_text, encoding="utf-8")
+
+
+def generate_icons(work_dir: Path, cfg: dict) -> None:
+    master_path = ROOT / cfg["icon_master"]
+    if not master_path.exists():
+        sys.exit(f"Master icon not found at {master_path}")
+
+    master = Image.open(master_path).convert("RGBA")
+    bg_rgba = tuple(cfg["icon_background_rgba"])
+
+    for dpi, (legacy_px, adaptive_px) in DPI_BUCKETS.items():
+        res_dir = work_dir / "res" / f"drawable-{dpi}"
+        res_dir.mkdir(parents=True, exist_ok=True)
+
+        # Legacy launcher icon
+        legacy_img = master.resize((legacy_px, legacy_px), Image.Resampling.LANCZOS)
+        legacy_img.save(res_dir / "icon.png", "PNG")
+
+        # Adaptive background
+        bg_img = Image.new("RGBA", (adaptive_px, adaptive_px), bg_rgba)
+        bg_img.save(res_dir / "icon_background.png", "PNG")
+
+        # Adaptive foreground (76/108 inner safe zone matching original APK geometry)
+        inner_px = round(adaptive_px * 304 / 432)
+        offset = (adaptive_px - inner_px) // 2
+        fg_img = Image.new("RGBA", (adaptive_px, adaptive_px), (0, 0, 0, 0))
+        fg_inner = master.resize((inner_px, inner_px), Image.Resampling.LANCZOS)
+        fg_img.paste(fg_inner, (offset, offset), fg_inner)
+        fg_img.save(res_dir / "icon_foreground.png", "PNG")
+
+
+def apply_smali_overrides(work_dir: Path) -> None:
+    """Copy any optional hand-crafted smali/resource overrides from overrides/apk/ into the decoded tree."""
+    overrides_dir = ROOT / "overrides" / "apk"
+    if not overrides_dir.exists():
+        return
+    count = 0
+    for src in overrides_dir.rglob("*"):
+        if src.is_file():
+            rel = src.relative_to(overrides_dir)
+            dst = work_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            count += 1
+    if count:
+        print(f"  Applied {count} custom override file(s) from overrides/apk/")
+
+
+def update_manifests(
+    cfg: dict,
+    tag: str,
+    version: str,
+    version_name: str,
+    version_code: int,
+    apk_filename: str,
+    apk_size: int,
+    apk_sha256: str,
+) -> None:
+    fork_repo = cfg["fork_repo"]
+    app_url = f"https://github.com/{fork_repo}/releases/download/{tag}/{apk_filename}"
+
+    app_obj = {
+        "version": version,
+        "versionName": version_name,
+        "versionCode": version_code,
+        "url": app_url,
+        "size": apk_size,
+        "sha256": apk_sha256,
+    }
+
+    (ROOT / "release" / "app.json").write_text(json.dumps(app_obj, indent=2) + "\n", encoding="utf-8")
+
+    for rel_manifest in ("data/latest.json", "update/latest.json"):
+        m_path = ROOT / rel_manifest
+        data = json.loads(m_path.read_text(encoding="utf-8"))
+        data["app"] = app_obj
+        m_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    print(f"  Updated release/app.json, data/latest.json, and update/latest.json -> {app_url}")
+
+
+def cmd_build(args: argparse.Namespace) -> Path:
+    cfg = load_config()
+    java_bin = find_tool("jdk/**/bin/java", "java")
+    apktool_jar = find_tool("apktool.jar")
+    aapt2_bin = find_tool("build-tools/**/aapt2", "aapt2")
+    zipalign_bin = find_tool("build-tools/**/zipalign", "zipalign")
+    apksigner_jar = find_tool("build-tools/**/lib/apksigner.jar")
+
+    base_apk = Path(args.base_apk).resolve() if args.base_apk else find_default_base_apk()
+    manifest_data = json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))
+
+    tag = args.tag
+    version = args.version or tag.lstrip("v")
+    version_code = args.version_code or manifest_data["app"]["versionCode"]
+    version_name = args.version_name or f"custom.{version}"
+    apk_filename = f"exvius-custom-{tag}.apk"
+
+    work_dir = ROOT / ".build" / "apk_work"
+    unsigned_apk = ROOT / ".build" / "unsigned.apk"
+    aligned_apk = ROOT / ".build" / "aligned.apk"
+    dist_dir = ROOT / "dist"
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    signed_apk = dist_dir / apk_filename
+    frame_dir = TOOLS_DIR / "apktool-framework"
+
+    print(f"=== Building {cfg['app_name']} ({cfg['package_name']}) ===")
+    print(f"  Base APK    : {base_apk.name}")
+    print(f"  Release Tag : {tag}")
+    print(f"  Version     : {version} (versionName={version_name}, versionCode={version_code})")
+
+    print("\n[1/5] Decoding base APK with Apktool...")
+    subprocess.run(
+        [
+            java_bin,
+            "-Xmx4g",
+            "-jar",
+            apktool_jar,
+            "d",
+            "-f",
+            "-p",
+            str(frame_dir),
+            "-o",
+            str(work_dir),
+            str(base_apk),
+        ],
+        check=True,
+    )
+
+    print("\n[2/5] Applying branding, package ID, URL rules, and custom icons...")
+    patch_manifest(work_dir / "AndroidManifest.xml", cfg)
+    patch_apktool_yml(work_dir / "apktool.yml", version_code, version_name)
+    patch_smali(work_dir, cfg)
+    generate_icons(work_dir, cfg)
+    apply_smali_overrides(work_dir)
+
+    print("\n[3/5] Rebuilding APK with Apktool + aapt2...")
+    if unsigned_apk.exists():
+        unsigned_apk.unlink()
+    subprocess.run(
+        [
+            java_bin,
+            "-Xmx4g",
+            "-jar",
+            apktool_jar,
+            "b",
+            "--aapt",
+            aapt2_bin,
+            "-p",
+            str(frame_dir),
+            "-o",
+            str(unsigned_apk),
+            str(work_dir),
+        ],
+        check=True,
+    )
+
+    print("\n[4/5] Page-aligning (zipalign) and signing APK (v1/v2/v3)...")
+    if aligned_apk.exists():
+        aligned_apk.unlink()
+    subprocess.run([zipalign_bin, "-p", "-f", "4", str(unsigned_apk), str(aligned_apk)], check=True)
+
+    ks_path, alias, storepass, keypass = ensure_keystore(java_bin)
+    if signed_apk.exists():
+        signed_apk.unlink()
+    subprocess.run(
+        [
+            java_bin,
+            "-jar",
+            apksigner_jar,
+            "sign",
+            "--ks",
+            str(ks_path),
+            "--ks-key-alias",
+            alias,
+            "--ks-pass",
+            f"pass:{storepass}",
+            "--key-pass",
+            f"pass:{keypass}",
+            "--out",
+            str(signed_apk),
+            str(aligned_apk),
+        ],
+        check=True,
+    )
+    subprocess.run([java_bin, "-jar", apksigner_jar, "verify", "--verbose", str(signed_apk)], check=True)
+
+    apk_size = signed_apk.stat().st_size
+    apk_sha256 = sha256_file(signed_apk)
+
+    print("\n[5/5] Updating repository manifests...")
+    if not args.no_manifest_update:
+        update_manifests(cfg, tag, version, version_name, version_code, apk_filename, apk_size, apk_sha256)
+
+    print("\nBuild complete!")
+    print(f"  Output APK : {signed_apk}")
+    print(f"  Size       : {apk_size:,} bytes")
+    print(f"  SHA-256    : {apk_sha256}")
+    return signed_apk
+
+
+def cmd_install(args: argparse.Namespace) -> None:
+    adb_bin = find_tool("platform-tools/adb", "adb")
+    if args.apk:
+        apk_path = Path(args.apk).resolve()
+    else:
+        apks = sorted((ROOT / "dist").glob("exvius-custom-*.apk"), key=lambda p: p.stat().st_mtime)
+        if not apks:
+            sys.exit("No built APK found in dist/. Run `build` first.")
+        apk_path = apks[-1]
+    print(f"Installing {apk_path.name} via adb...")
+    subprocess.run([adb_bin, "install", "-r", str(apk_path)], check=True)
+
+
+def cmd_pack(args: argparse.Namespace) -> None:
+    cfg = load_config()
+    src_dir = Path(args.folder).resolve()
+    if not src_dir.is_dir():
+        sys.exit(f"Folder does not exist: {src_dir}")
+
+    pack_id = args.id
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", pack_id):
+        sys.exit("Invalid --id: must match [a-zA-Z0-9_-]{1,80}")
+
+    tag = args.tag
+    dist_dir = ROOT / "dist"
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    zip_name = f"exvius-{pack_id}.zip"
+    zip_path = dist_dir / zip_name
+
+    unpacked_size = 0
+    file_count = 0
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for file_path in sorted(src_dir.rglob("*")):
+            if file_path.is_file() and file_path.name != ".DS_Store":
+                rel = file_path.relative_to(src_dir).as_posix()
+                unpacked_size += file_path.stat().st_size
+                file_count += 1
+                zf.write(file_path, rel)
+
+    if file_count == 0:
+        zip_path.unlink(missing_ok=True)
+        sys.exit(f"No files found inside {src_dir}")
+
+    zip_size = zip_path.stat().st_size
+    zip_sha = sha256_file(zip_path)
+    pack_url = f"https://github.com/{cfg['fork_repo']}/releases/download/{tag}/{zip_name}"
+
+    pack_entry = {
+        "id": pack_id,
+        "url": pack_url,
+        "size": zip_size,
+        "unpackedSize": unpacked_size,
+        "sha256": zip_sha,
+    }
+
+    for rel_manifest in ("data/latest.json", "update/latest.json"):
+        m_path = ROOT / rel_manifest
+        data = json.loads(m_path.read_text(encoding="utf-8"))
+        packs = [p for p in data["packs"] if p["id"] != pack_id]
+        packs.append(pack_entry)
+        data["packs"] = packs
+        data["revision"] = int(data["revision"]) + 1
+        today = datetime.now(timezone.utc).strftime("%Y.%m.%d")
+        data["version"] = f"{today}.{data['revision']}"
+        data["downloadBytes"] = sum(p["size"] for p in packs)
+        data["installedBytes"] = sum(p["unpackedSize"] for p in packs)
+        m_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    print(f"Created custom data pack: {zip_path} ({file_count} files, {zip_size:,} bytes)")
+    print(f"Updated data/latest.json & update/latest.json (pack id='{pack_id}', url='{pack_url}')")
+
+
+def cmd_publish(args: argparse.Namespace) -> None:
+    cfg = load_config()
+    gh_bin = find_tool("gh/**/bin/gh", "gh")
+    tag = args.tag
+
+    if args.assets:
+        assets = [Path(a).resolve() for a in args.assets]
+    else:
+        default_apk = ROOT / "dist" / f"exvius-custom-{tag}.apk"
+        if not default_apk.exists():
+            sys.exit(f"Asset {default_apk} not found. Run `build --tag {tag}` first or pass --assets.")
+        assets = [default_apk]
+
+    # Verify gh authentication first
+    auth = subprocess.run([gh_bin, "auth", "status"], capture_output=True, text=True)
+    if auth.returncode != 0:
+        sys.exit(
+            "GitHub CLI is not authenticated yet.\n"
+            f"Run `{gh_bin} auth login` once in your terminal, then re-run this publish command."
+        )
+
+    repo = cfg["fork_repo"]
+    view = subprocess.run([gh_bin, "release", "view", tag, "--repo", repo], capture_output=True, text=True)
+    if view.returncode == 0:
+        print(f"Release {tag} already exists on {repo}; uploading assets with --clobber...")
+        subprocess.run(
+            [gh_bin, "release", "upload", tag, *[str(a) for a in assets], "--clobber", "--repo", repo],
+            check=True,
+        )
+    else:
+        title = args.title or f"{cfg['app_name']} {tag}"
+        cmd = [gh_bin, "release", "create", tag, *[str(a) for a in assets], "--repo", repo, "--title", title]
+        if args.notes_file:
+            cmd.extend(["--notes-file", str(Path(args.notes_file).resolve())])
+        else:
+            cmd.extend(["--notes", args.notes or f"{cfg['app_name']} release `{tag}`."])
+        if args.prerelease:
+            cmd.append("--prerelease")
+        print(f"Creating GitHub Release {tag} on {repo}...")
+        subprocess.run(cmd, check=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build, sign, and release Exvius Custom APKs and data packs.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_build = sub.add_parser("build", help="Patch, rebuild, align, and sign Exvius Custom APK")
+    p_build.add_argument("--tag", required=True, help="Release tag, e.g. v0.2.4-custom.1")
+    p_build.add_argument("--base-apk", help="Path to upstream APK (defaults to latest in release/)")
+    p_build.add_argument("--version", help="Version string for app.json (defaults to tag without leading 'v')")
+    p_build.add_argument("--version-name", help="Android versionName (defaults to custom.<version>)")
+    p_build.add_argument("--version-code", type=int, help="Android versionCode (defaults to current manifest versionCode)")
+    p_build.add_argument("--no-manifest-update", action="store_true", help="Do not update latest.json / app.json")
+
+    p_inst = sub.add_parser("install", help="Install the built APK onto a connected device via adb")
+    p_inst.add_argument("--apk", help="Specific APK path (defaults to newest in dist/)")
+
+    p_pack = sub.add_parser("pack", help="Package a folder of modded game files into a release .zip and update latest.json")
+    p_pack.add_argument("folder", help="Directory containing files to overlay into game storage")
+    p_pack.add_argument("--id", required=True, help="Unique pack ID in latest.json (e.g. custom-units-r1)")
+    p_pack.add_argument("--tag", required=True, help="GitHub Release tag that will host this pack zip")
+
+    p_pub = sub.add_parser("publish", help="Create/upload a GitHub Release on your fork via gh CLI")
+    p_pub.add_argument("--tag", required=True, help="Release tag, e.g. v0.2.4-custom.1")
+    p_pub.add_argument("--title", help="Release title")
+    p_pub.add_argument("--notes", help="Inline release notes")
+    p_pub.add_argument("--notes-file", help="Markdown file for release notes")
+    p_pub.add_argument("--prerelease", action="store_true", help="Mark release as pre-release")
+    p_pub.add_argument("--assets", nargs="+", help="Explicit asset paths to upload")
+
+    args = parser.parse_args()
+    if args.cmd == "build":
+        cmd_build(args)
+    elif args.cmd == "install":
+        cmd_install(args)
+    elif args.cmd == "pack":
+        cmd_pack(args)
+    elif args.cmd == "publish":
+        cmd_publish(args)
+
+
+if __name__ == "__main__":
+    main()

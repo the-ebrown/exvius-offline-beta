@@ -1,6 +1,6 @@
-EXVIUS BETA - IF THE GAME DATA CHECK DOES NOT START
+EXVIUS CUSTOM - IF THE GAME DATA CHECK DOES NOT START
 
-Use this only if the Exvius beta loading screen gets stuck on "Checking for game data".
+Use this only if the Exvius Custom loading screen gets stuck on "Checking for game data".
 
 1. Download the file latest.json from this folder.
 
@@ -9,10 +9,10 @@ Use this only if the Exvius beta loading screen gets stuck on "Checking for game
 
 3. On the PC, open your phone and go to this folder:
 
-   Internal storage > Android > data > com.exvius.vision.elvlin > files
+   Internal storage > Android > data > com.exvius.vision.ebrown > files
 
    If there is no folder called "updates" here, make a new folder and name it: updates
 
 4. Open the "updates" folder and paste latest.json into it.
 
-5. Unplug the phone and open the Exvius beta. The game data download starts by itself.
+5. Unplug the phone and open Exvius Custom. The game data download starts by itself.
