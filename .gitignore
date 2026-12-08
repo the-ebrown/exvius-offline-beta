@@ -14,3 +14,10 @@ keystore/
 .DS_Store
 __pycache__/
 *.py[cod]
+
+# Unpacked custom data-pack staging directories (built .zips live on GitHub Releases)
+mods/custom-*/
+
+# Personal exported/pulled saves
+save/pulled/
+save/Exvius Custom-*.zip

@@ -211,3 +211,17 @@ Always run commands from the repository root (`/Users/ebrown/workspaces/exvius-o
    git commit -m "Release Exvius Custom v0.2.4-custom.2"
    git push origin main
    ```
+
+---
+
+## 7. Published Custom Data Packs & Table Modding Notes
+
+- **`data-custom-r1` (`revision: 46`) & `data-custom-r2` (`revision: 47`):**
+  - Fixed *A Shield to Protect Friends Daisy* (`810004607`) `Cover - Physical` ability awakening crash: cloned `709020`/`709021` to Daisy-owned `1800018172`/`1800018173` (`iUIxB65H = 1800018171`), repointed recipes `810202025`/`810202026` (with rebuilt `M9K0SJgR.i`), updated her 4 Sorcery multicast/stance exclude lists, added `F_ABILITY_EXPLAIN_MST` (`Ver404_7FGj2bCh.dat`) rows, and added English text to `Ver252_eSB5Ry3E.dat`, `Ver269_8GJBzdQV.dat`, and `mst_text.bin`.
+  - Remapped 211 unmapped JP `iUIxB65H` base-tier IDs in `F_ABILITY_MST` (including Rain & Lasswell's *Undermine - Crimson and Azure* sub-abilities `1800030151/53/55/57` → `1800030149`).
+  - Reproducible builder: `scripts/patch_ability_awakenings.py`.
+- **Important Client Table Gotchas:**
+  - `native/mst/Ver*.dat` and `native/localized_texts/en/Ver*.dat` in `exvius-offline-beta` are **plain UTF-8** (NDJSON for `.dat` master tables, `KEY^VAL^VAL` for text tables).
+  - **Every new ability ID added to `F_ABILITY_MST` MUST also have a matching row in `F_ABILITY_EXPLAIN_MST` (`Ver404_7FGj2bCh.dat`)**, or tapping the unit on the Unit screen segfaults.
+  - **`native/localized_texts/en/mst_text.bin`** (`EXVTXT01` magic, FNV-1a 64-bit open-addressing linear-probing hash table) caches all 143 localized text files and stores each `.dat` file's byte length; update it whenever adding new text keys so `libgame.so` loads them directly via mmap.
+  - **`F_SUBLIMATION_RECIPE_MST`** (`Ver276_M9K0SJgR.dat`) requires a matching binary index **`native/mst/M9K0SJgR.i`** (primary `(recipe_id, offset, len)` + secondary `(j1z0Nxo9, hxu12ZFS) -> recipe_ids`).
