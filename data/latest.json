@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 47,
-  "version": "2026.12.07.47",
+  "revision": 48,
+  "version": "2026.12.08.48",
   "minAppVersionCode": 9138,
   "packs": [
     {
@@ -269,10 +269,17 @@
       "size": 1180358,
       "unpackedSize": 10834878,
       "sha256": "977db55745a6eb1903c857541128ca6c4b967e6d2afceeb08bb33eec313f132e"
+    },
+    {
+      "id": "custom-r3",
+      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r3/exvius-custom-r3.zip",
+      "size": 66252,
+      "unpackedSize": 954198,
+      "sha256": "8ef953fac36f2ceb9f1195031cc16718b37cd6981680020925b21200015bada1"
     }
   ],
-  "downloadBytes": 23432300632,
-  "installedBytes": 26374874098,
+  "downloadBytes": 23432366884,
+  "installedBytes": 26375828296,
   "files": 15623,
   "app": {
     "version": "0.2.4-custom.1",
