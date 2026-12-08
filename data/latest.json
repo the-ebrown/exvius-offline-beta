@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 48,
-  "version": "2026.12.08.48",
+  "revision": 49,
+  "version": "2026.12.08.49",
   "minAppVersionCode": 9138,
   "packs": [
     {
@@ -276,10 +276,17 @@
       "size": 66252,
       "unpackedSize": 954198,
       "sha256": "8ef953fac36f2ceb9f1195031cc16718b37cd6981680020925b21200015bada1"
+    },
+    {
+      "id": "custom-r4",
+      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r4/exvius-custom-r4.zip",
+      "size": 22134970,
+      "unpackedSize": 187278857,
+      "sha256": "30af6bd1b399f887135e93633cb6d435d8de020ecd0e43cc3adf16df2538f7cf"
     }
   ],
-  "downloadBytes": 23432366884,
-  "installedBytes": 26375828296,
+  "downloadBytes": 23454501854,
+  "installedBytes": 26563107153,
   "files": 15623,
   "app": {
     "version": "0.2.4-custom.1",
