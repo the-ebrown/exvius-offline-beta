@@ -103,22 +103,23 @@ def convert_to_autocast_passive(orig: dict, helper_id: str) -> dict:
     return r
 
 
-# follow_up: None or (dmg_type "phys"|"mag", mod_x100, elem_csv, turns, atk_name)
-# (boost_id, cast_name, barrier_turns, lb_turns, mp_turns, cd_turns, follow_up, short_desc)
+# pct_hp: 0, 10, or 15 (true unmitigated % Max-HP damage via stock GL eff=1010 DamageEveryTurnData,
+# split into 5% slots to avoid int32 cap up to 42.9B HP bosses; fires once at end of Turn 1)
+# (boost_id, cast_name, barrier_turns, lb_turns, mp_turns, cd_turns, pct_hp, short_desc)
 SPECS = [
-    ("1800030069", "Boost Skill: Knights' Guard", 5, 5, 0, 0, None, "At the start of battle: grant a 10,000,000 HP barrier to the caster for 5 turns, and fill the caster's LB gauge at the start of turns 1 to 5"),
-    ("1800015526", "Boost Skill: LB Max", 0, 3, 0, 0, None, "At the start of battle, fill the caster's LB gauge to max at the start of turns 1 to 3"),
-    ("1800016583", "Boost Skill: Guard & LB Max", 3, 3, 0, 0, None, "At the start of battle: grant a 10,000,000 HP barrier to the caster for 3 turns, and fill the caster's LB gauge at the start of turns 1 to 3"),
-    ("1800018225", "Boost Skill: HP Barrier", 4, 0, 0, 0, None, "At the start of battle, grant a 10,000,000 HP barrier to the caster for 4 turns"),
-    ("1800018250", "Boost Skill: LB Max", 0, 3, 0, 0, None, "At the start of battle, fill the caster's LB gauge to max at the start of turns 1 to 3"),
-    ("1800018242", "Boost Skill: Thunder Strike", 0, 3, 0, 0, ("phys", 150000, "0,0,1,0,0,0,0,0", 3, "Boost Skill: Thunder Strike"), "At the start of turns 1 to 3: fill caster's LB gauge to max and deal lightning physical damage (1500x) to all enemies"),
-    ("1800018388", "Boost Skill: Crimson Flare", 3, 0, 0, 0, ("phys", 150000, "1,0,0,0,0,0,0,0", 3, "Boost Skill: Crimson Flare"), "At the start of battle: grant a 10,000,000 HP barrier (3T) and deal fire physical damage (1500x) to all enemies at the start of turns 1 to 3"),
-    ("1800018366", "Boost Skill: Radiant Surge", 0, 0, 4, 0, ("mag", 150000, "0,0,0,0,0,0,1,0", 3, "Boost Skill: Radiant Surge"), "At the start of turns 1 to 4: restore caster's MP to 100%; at the start of turns 1 to 3: deal light magic damage (1500x) to all enemies"),
-    ("1800018219", "Boost Skill: MP Refill", 0, 0, 4, 0, None, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
-    ("1800018244", "Boost Skill: MP Refill", 0, 0, 4, 0, None, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
-    ("1800018243", "Boost Skill: Cooldown Reset", 0, 0, 0, 4, None, "At the start of battle, reduce cooldown timers of the caster's special abilities by 99 turns at the start of turns 1 to 4"),
-    ("1800016587", "Boost Skill: Darkness", 0, 0, 0, 0, ("phys", 150000, "0,0,0,0,0,0,0,1", 3, "Boost Skill: Darkness"), "At the start of turns 1 to 3: deal dark physical damage (1500x) to all enemies"),
-    ("1800018321", "Boost Skill: Azure Slash", 0, 0, 0, 0, ("phys", 225000, "0,1,0,0,0,0,0,0", 3, "Boost Skill: Azure Slash"), "At the start of turns 1 to 3: deal ice physical damage (2250x) to all enemies"),
+    ("1800030069", "Boost Skill: Knights' Guard", 5, 5, 0, 0, 0, "At the start of battle: grant a 10,000,000 HP barrier to the caster for 5 turns, and fill the caster's LB gauge at the start of turns 1 to 5"),
+    ("1800015526", "Boost Skill: LB Max", 0, 3, 0, 0, 0, "At the start of battle, fill the caster's LB gauge to max at the start of turns 1 to 3"),
+    ("1800016583", "Boost Skill: Guard & LB Max", 3, 3, 0, 0, 0, "At the start of battle: grant a 10,000,000 HP barrier to the caster for 3 turns, and fill the caster's LB gauge at the start of turns 1 to 3"),
+    ("1800018225", "Boost Skill: HP Barrier", 4, 0, 0, 0, 0, "At the start of battle, grant a 10,000,000 HP barrier to the caster for 4 turns"),
+    ("1800018250", "Boost Skill: LB Max", 0, 3, 0, 0, 0, "At the start of battle, fill the caster's LB gauge to max at the start of turns 1 to 3"),
+    ("1800018242", "Boost Skill: Thunder Strike", 0, 3, 0, 0, 10, "At the start of battle: fill caster's LB gauge to max (turns 1 to 3) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
+    ("1800018388", "Boost Skill: Crimson Flare", 3, 0, 0, 0, 10, "At the start of battle: grant a 10,000,000 HP barrier (3T) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
+    ("1800018366", "Boost Skill: Radiant Surge", 0, 0, 4, 0, 10, "At the start of battle: restore caster's MP to 100% (turns 1 to 4) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
+    ("1800018219", "Boost Skill: MP Refill", 0, 0, 4, 0, 0, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
+    ("1800018244", "Boost Skill: MP Refill", 0, 0, 4, 0, 0, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
+    ("1800018243", "Boost Skill: Cooldown Reset", 0, 0, 0, 4, 0, "At the start of battle, reduce cooldown timers of the caster's special abilities by 99 turns at the start of turns 1 to 4"),
+    ("1800016587", "Boost Skill: Darkness", 0, 0, 0, 0, 10, "At the start of battle: inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
+    ("1800018321", "Boost Skill: Azure Slash", 0, 0, 0, 0, 15, "At the start of battle: inflict unmitigated 15% Max HP damage to all enemies at the end of turn 1"),
 ]
 
 
@@ -187,7 +188,8 @@ def main() -> None:
 
     # Build each Boost Skill's battle-start cast helper and rewrite the passive row in-place
     patched_ids = []
-    for boost_id, cast_name, bar_t, lb_t, mp_t, cd_t, follow_up, desc in SPECS:
+    pct_uid_base = 11200
+    for boost_id, cast_name, bar_t, lb_t, mp_t, cd_t, pct_hp, desc in SPECS:
         assert boost_id in ab_by_id, f"Missing Boost Skill {boost_id}"
         hid = alloc_id()
         effs: list[str] = []
@@ -235,43 +237,20 @@ def main() -> None:
                 cargs.append(f"{did},0,{delay},100,0,{did}")
                 targets.append("3")
                 areas.append("0")
-        if follow_up is not None:
-            dmg_type, mod, elem, dmg_turns, atk_name = follow_up
-            dmg_eff = "1" if dmg_type == "phys" else "15"
-            dmg_arg = f"0,0,0,0,0,0,{mod},0" if dmg_type == "phys" else f"0,0,0,0,0,{mod},0"
-            atk_vfx = "40:870001851:1:2:0" if dmg_type == "phys" else "40:870001644:2:1:0&40:870001645:1:1:0"
-            atk_frames = "42:100:2:2"
-            # Turn 1 direct AoE hit
-            effs.append(dmg_eff)
-            cargs.append(dmg_arg)
-            targets.append("1")
-            areas.append("2")
-            frames = atk_frames
-            vfx = atk_vfx
-            # Turns 2..dmg_turns delayed AoE hits
-            for delay in range(1, dmg_turns):
-                did = alloc_id()
-                drow = make_cast_row(
-                    did,
-                    atk_name,
-                    [dmg_eff],
-                    [dmg_arg],
-                    targets=["1"],
-                    areas=["2"],
-                    elem=elem,
-                    frames=atk_frames,
-                    vfx=atk_vfx,
-                )
-                new_ab_rows.append(drow)
-                ab_by_id[did] = drow
-                ddesc = f"Deal {mod // 100}x {'physical' if dmg_type == 'phys' else 'magic'} damage to all enemies"
-                new_exp_rows.append({"Ga5V42LZ": did, "T7aEx3Mj": ddesc})
-                new_name_entries.append((f"MST_ABILITY_NAME_{did}", atk_name))
-                new_short_entries.append((f"MST_ABILITY_SHORTDESCRIPTION_{did}", ddesc))
-                effs.append("132")
-                cargs.append(f"{did},0,{delay},100,0,{did}")
-                targets.append("3")
-                areas.append("0")
+        if pct_hp > 0:
+            # Split into 5% eff=1010 (DamageEveryTurnData) slots so each tick stays under INT32_MAX
+            # up to 42.9B HP bosses; unique UIDs per Boost Skill so multiple party units stack cleanly.
+            rem = pct_hp
+            slot = 1
+            while rem > 0:
+                chunk = min(5, rem)
+                effs.append("1010")
+                cargs.append(f"0,{chunk},1,1,{pct_uid_base + slot}")
+                targets.append("1")
+                areas.append("2")
+                rem -= chunk
+                slot += 1
+            pct_uid_base += 10
 
         hrow = make_cast_row(hid, cast_name, effs, cargs, targets=targets, areas=areas, elem=elem, frames=frames, vfx=vfx)
         new_ab_rows.append(hrow)
