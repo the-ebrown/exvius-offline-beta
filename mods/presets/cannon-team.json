@@ -1,0 +1,72 @@
+{
+  "name": "Season 5 Guardians (Cannon Team + Raegen)",
+  "units": [
+    {"master_id": "810004907", "count": 1, "level": 1, "name": "Blades of Revolution Rhus (NV Base)"},
+    {"master_id": "810005107", "count": 1, "level": 1, "name": "Rain & Lasswell (NV Base)"},
+    {"master_id": "810004807", "count": 1, "level": 1, "name": "Origin of Awakening Taivas (NV Base)"},
+    {"master_id": "810004707", "count": 1, "level": 1, "name": "Light that Weaves Bonds Fina (NV Base)"},
+    {"master_id": "810004607", "count": 1, "level": 1, "name": "A Shield to Protect Friends Daisy (NV Base)"},
+    {"master_id": "810004407", "count": 1, "level": 1, "name": "Hero of Paladia Raegen (NV Base)"}
+  ],
+  "items": [
+    {"item_type": 20, "item_id": 360000700, "count": 600, "name": "Blue Pearl Mimicking Divine Giant Weapon (Rhus + Taivas)"},
+    {"item_type": 20, "item_id": 882000428, "count": 300, "name": "Rain & Lasswell Azure Pearl"},
+    {"item_type": 20, "item_id": 882000426, "count": 600, "name": "The Girl Protecting the Hollow's Wormhole Azure Pearl (Fina + Daisy)"},
+    {"item_type": 20, "item_id": 882000399, "count": 300, "name": "The Empire's Strongest Swordsman Azure Pearl (Raegen)"},
+
+    {"item_type": 20, "item_id": 882000356, "count": 350, "name": "Blades of Revolution Rhus Fragment"},
+    {"item_type": 20, "item_id": 882000358, "count": 350, "name": "Rain & Lasswell Fragment"},
+    {"item_type": 20, "item_id": 882000355, "count": 350, "name": "Origin of Awakening Taivas Fragment"},
+    {"item_type": 20, "item_id": 882000353, "count": 350, "name": "Light that Weaves Bonds Fina Fragment"},
+    {"item_type": 20, "item_id": 882000354, "count": 350, "name": "A Shield to Protect Friends Daisy Fragment"},
+    {"item_type": 20, "item_id": 882000351, "count": 350, "name": "Hero of Paladia Raegen Fragment"},
+
+    {"item_type": 20, "item_id": 293000100, "count": 25, "name": "Transcension Pearl (5 each for Rhus, Taivas, Fina, Daisy, Raegen)"},
+
+    {"item_type": 22, "item_id": 1500000272, "count": 8, "name": "Chaotic Malice"},
+    {"item_type": 22, "item_id": 1820000482, "count": 5, "name": "Taboo of Lucis"},
+    {"item_type": 22, "item_id": 1500000249, "count": 5, "name": "Indomitable Warrior"},
+    {"item_type": 22, "item_id": 1500000271, "count": 5, "name": "Fated Solitude"},
+    {"item_type": 22, "item_id": 1500000252, "count": 5, "name": "Cyclopedia Mythica - Eradication"},
+    {"item_type": 22, "item_id": 1500000267, "count": 5, "name": "Dearest Memories"},
+    {"item_type": 22, "item_id": 1500000276, "count": 5, "name": "Power of the Precursor"},
+    {"item_type": 22, "item_id": 1500000223, "count": 5, "name": "Mythical Order"},
+    {"item_type": 22, "item_id": 1500000206, "count": 5, "name": "Limits of Magic"},
+    {"item_type": 22, "item_id": 881000145, "count": 5, "name": "Resolve to Face Chaos (Lasswell)"},
+    {"item_type": 22, "item_id": 881000159, "count": 5, "name": "Prayer of the Priestess Who Tamed Omega"},
+    {"item_type": 22, "item_id": 1500000277, "count": 5, "name": "Eye of the Storm"},
+    {"item_type": 22, "item_id": 881000097, "count": 5, "name": "United Souls"},
+    {"item_type": 22, "item_id": 1500000265, "count": 5, "name": "Binary Star"},
+    {"item_type": 22, "item_id": 1500000274, "count": 5, "name": "United As One"},
+    {"item_type": 22, "item_id": 1500000246, "count": 5, "name": "Blazing Armor"},
+    {"item_type": 22, "item_id": 1500000248, "count": 5, "name": "Agile Sword Dance"}
+  ],
+  "equipment": [
+    {"item_id": 302016500, "count": 2, "name": "Sword of Fate (Legend of Mana)"},
+    {"item_id": 304009400, "count": 2, "name": "Dark Masamune++"},
+    {"item_id": 303015600, "count": 4, "name": "Dark Apocalypse"},
+    {"item_id": 312007600, "count": 1, "name": "Dark Artemis"},
+    {"item_id": 309009100, "count": 4, "name": "Kaiser Knuckles (FFX-2)"},
+    {"item_id": 1100000829, "count": 2, "name": "Astraeus Arm+"},
+    {"item_id": 1100000728, "count": 2, "name": "Magister's Celestite Crown of Will+"},
+    {"item_id": 1100000729, "count": 6, "name": "Ruler's Celestite Crown of Will+"},
+    {"item_id": 1100000768, "count": 5, "name": "Ruler's Celestite Chainmail of Will+"},
+    {"item_id": 1100000766, "count": 5, "name": "Conductor's Celestite Chainmail of Will+"},
+    {"item_id": 1100000707, "count": 5, "name": "Ruler's Celestite Regalia of Will+"},
+    {"item_id": 1100000736, "count": 5, "name": "Emperor's Celestite Signet of Will+"},
+    {"item_id": 1100000735, "count": 5, "name": "Magister's Celestite Signet of Will+"},
+    {"item_id": 1100000738, "count": 5, "name": "Nomad's Celestite Signet of Will+"},
+    {"item_id": 1100000753, "count": 5, "name": "Craftsman's Celestite Signet of Will+"},
+    {"item_id": 1100000750, "count": 5, "name": "Archon's Celestite Signet of Will+"},
+    {"item_id": 1100000767, "count": 5, "name": "Ninja's Celestite Chainmail of Will+"},
+    {"item_id": 1100000832, "count": 5, "name": "High Celestite Mask of Will+"},
+    {"item_id": 1100000727, "count": 5, "name": "Gravekeeper's Celestite Crown of Will+"},
+    {"item_id": 1100000726, "count": 5, "name": "Champion's Celestite Crown of Will+"},
+    {"item_id": 302030300, "count": 2, "name": "Astralayer Eos"},
+    {"item_id": 1100000754, "count": 5, "name": "Medium's Celestite Signet of Will+"}
+  ],
+  "vision_cards": [
+    {"vc_id": "401011101", "count": 5, "level": 1, "name": "She Who Harbors Darkness"},
+    {"vc_id": "401011401", "count": 1, "level": 1, "name": "General Indomitable"}
+  ]
+}

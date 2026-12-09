@@ -21,3 +21,6 @@ mods/custom-*/
 # Personal exported/pulled saves
 save/pulled/
 save/Exvius Custom-*.zip
+
+# Local proprietary font (do not redistribute on public GitHub)
+branding/HelveticaNeue.ttf

@@ -25,6 +25,7 @@ import os
 import re
 import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
@@ -267,6 +268,109 @@ def generate_icons(work_dir: Path, cfg: dict) -> None:
         fg_img.save(res_dir / "icon_foreground.png", "PNG")
 
 
+def patch_aspect_ratio(work_dir: Path, aspect_ratio: str | None) -> None:
+    """Optionally pillarbox Cocos2dxActivity's mFrameLayout to a portrait aspect ratio (e.g. '9:18')."""
+    if not aspect_ratio or aspect_ratio.lower() in ("full", "none", "off"):
+        return
+    if ":" not in aspect_ratio:
+        sys.exit(f"Invalid --aspect-ratio '{aspect_ratio}'. Expected W:H like '9:18' or '9:19.5' (or 'full').")
+    w_str, h_str = aspect_ratio.split(":", 1)
+    ratio = float(w_str) / float(h_str)
+    if not (0.25 <= ratio <= 1.0):
+        sys.exit(f"Invalid portrait --aspect-ratio '{aspect_ratio}': width/height must be between 0.25 and 1.0.")
+    ratio_hex = f"0x{struct.unpack('<I', struct.pack('<f', ratio))[0]:08x}"
+
+    matches = list(work_dir.glob("smali*/org/cocos2dx/lib/Cocos2dxActivity.smali"))
+    if not matches:
+        sys.exit("Could not locate org/cocos2dx/lib/Cocos2dxActivity.smali in decompiled APK.")
+    act_path = matches[0]
+    text = act_path.read_text(encoding="utf-8")
+
+    needle = (
+        "    iget-object v0, p0, Lorg/cocos2dx/lib/Cocos2dxActivity;->mFrameLayout:Lorg/cocos2dx/lib/ResizeLayout;\n\n"
+        "    invoke-virtual {p0, v0}, Landroid/app/Activity;->setContentView(Landroid/view/View;)V\n\n"
+        "    return-void\n"
+        ".end method"
+    )
+    if needle not in text:
+        sys.exit("Could not locate setContentView(mFrameLayout) pattern in Cocos2dxActivity.smali.")
+
+    patched = (
+        "    invoke-virtual {p0}, Landroid/app/Activity;->getResources()Landroid/content/res/Resources;\n\n"
+        "    move-result-object v2\n\n"
+        "    invoke-virtual {v2}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;\n\n"
+        "    move-result-object v2\n\n"
+        "    iget v3, v2, Landroid/util/DisplayMetrics;->widthPixels:I\n\n"
+        "    iget v4, v2, Landroid/util/DisplayMetrics;->heightPixels:I\n\n"
+        "    invoke-static {v3, v4}, Ljava/lang/Math;->min(II)I\n\n"
+        "    move-result v5\n\n"
+        "    invoke-static {v3, v4}, Ljava/lang/Math;->max(II)I\n\n"
+        "    move-result v6\n\n"
+        "    int-to-float v6, v6\n\n"
+        f"    const v7, {ratio_hex}\n\n"
+        "    mul-float/2addr v6, v7\n\n"
+        "    float-to-int v6, v6\n\n"
+        "    if-ge v6, v5, :cond_exvius_full\n\n"
+        "    new-instance v2, Landroid/widget/FrameLayout;\n\n"
+        "    invoke-direct {v2, p0}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V\n\n"
+        "    const/high16 v3, -0x1000000\n\n"
+        "    invoke-virtual {v2, v3}, Landroid/view/View;->setBackgroundColor(I)V\n\n"
+        "    new-instance v3, Landroid/widget/FrameLayout$LayoutParams;\n\n"
+        "    const/4 v4, -0x1\n\n"
+        "    const/16 v5, 0x11\n\n"
+        "    invoke-direct {v3, v6, v4, v5}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V\n\n"
+        "    iget-object v0, p0, Lorg/cocos2dx/lib/Cocos2dxActivity;->mFrameLayout:Lorg/cocos2dx/lib/ResizeLayout;\n\n"
+        "    invoke-virtual {v0, v3}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V\n\n"
+        "    invoke-virtual {v2, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V\n\n"
+        "    invoke-virtual {p0, v2}, Landroid/app/Activity;->setContentView(Landroid/view/View;)V\n\n"
+        "    return-void\n\n"
+        "    :cond_exvius_full\n"
+        + needle
+    )
+    act_path.write_text(text.replace(needle, patched, 1), encoding="utf-8")
+    print(f"  Applied centered portrait viewport aspect ratio: {aspect_ratio} (ratio={ratio:.4f})")
+
+
+def patch_font(work_dir: Path, font_path: str | None) -> None:
+    """Optionally bundle a custom .ttf/.otf font and route Cocos2dxBitmap system-font labels to it."""
+    if not font_path or font_path.lower() in ("default", "none", "off"):
+        return
+    src = Path(font_path).expanduser()
+    if not src.is_absolute():
+        src = (ROOT / src).resolve()
+    if not src.exists():
+        sys.exit(f"Custom font file not found: {src}")
+
+    asset_rel = f"fonts/{src.name}"
+    dst = work_dir / "assets" / asset_rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+    matches = list(work_dir.glob("smali*/org/cocos2dx/lib/Cocos2dxBitmap.smali"))
+    if not matches:
+        sys.exit("Could not locate org/cocos2dx/lib/Cocos2dxBitmap.smali in decompiled APK.")
+    bmp_path = matches[0]
+    text = bmp_path.read_text(encoding="utf-8")
+
+    needle = (
+        "    :cond_0\n"
+        "    invoke-static {p0, v1}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;\n\n"
+        "    move-result-object p0\n\n"
+        "    invoke-virtual {v0, p0}, Landroid/text/TextPaint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;\n\n"
+        "    goto :goto_1"
+    )
+    if needle not in text:
+        sys.exit("Could not locate system-font fallback in Cocos2dxBitmap.newPaint.")
+
+    patched = (
+        "    :cond_0\n"
+        f'    const-string p0, "{asset_rel}"\n\n'
+        "    goto :goto_0"
+    )
+    bmp_path.write_text(text.replace(needle, patched, 1), encoding="utf-8")
+    print(f"  Bundled custom UI font: assets/{asset_rel} ({src.stat().st_size:,} bytes)")
+
+
 def apply_smali_overrides(work_dir: Path) -> None:
     """Copy any optional hand-crafted smali/resource overrides from overrides/apk/ into the decoded tree."""
     overrides_dir = ROOT / "overrides" / "apk"
@@ -369,6 +473,10 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_manifest(work_dir / "AndroidManifest.xml", cfg)
     patch_apktool_yml(work_dir / "apktool.yml", version_code, version_name)
     patch_smali(work_dir, cfg)
+    aspect_ratio = args.aspect_ratio if args.aspect_ratio is not None else cfg.get("aspect_ratio")
+    patch_aspect_ratio(work_dir, aspect_ratio)
+    custom_font = args.font if args.font is not None else cfg.get("font")
+    patch_font(work_dir, custom_font)
     generate_icons(work_dir, cfg)
     apply_smali_overrides(work_dir)
 
@@ -561,6 +669,8 @@ def main() -> None:
     p_build.add_argument("--version", help="Version string for app.json (defaults to tag without leading 'v')")
     p_build.add_argument("--version-name", help="Android versionName (defaults to custom.<version>)")
     p_build.add_argument("--version-code", type=int, help="Android versionCode (defaults to current manifest versionCode)")
+    p_build.add_argument("--aspect-ratio", help="Portrait viewport aspect ratio for tablets, e.g. '9:18', '9:19.5', or 'full'")
+    p_build.add_argument("--font", help="Path to a .ttf/.otf font to bundle for Cocos2dxBitmap system labels (e.g. branding/HelveticaNeue.ttf)")
     p_build.add_argument("--no-manifest-update", action="store_true", help="Do not update latest.json / app.json")
 
     p_inst = sub.add_parser("install", help="Install the built APK onto a connected device via adb")
