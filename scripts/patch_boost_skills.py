@@ -112,14 +112,14 @@ SPECS = [
     ("1800016583", "Boost Skill: Guard & LB Max", 3, 3, 0, 0, 0, "At the start of battle: grant a 10,000,000 HP barrier to the caster for 3 turns, and fill the caster's LB gauge at the start of turns 1 to 3"),
     ("1800018225", "Boost Skill: HP Barrier", 4, 0, 0, 0, 0, "At the start of battle, grant a 10,000,000 HP barrier to the caster for 4 turns"),
     ("1800018250", "Boost Skill: LB Max", 0, 3, 0, 0, 0, "At the start of battle, fill the caster's LB gauge to max at the start of turns 1 to 3"),
-    ("1800018242", "Boost Skill: Thunder Strike", 0, 3, 0, 0, 10, "At the start of battle: fill caster's LB gauge to max (turns 1 to 3) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
-    ("1800018388", "Boost Skill: Crimson Flare", 3, 0, 0, 0, 10, "At the start of battle: grant a 10,000,000 HP barrier (3T) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
-    ("1800018366", "Boost Skill: Radiant Surge", 0, 0, 4, 0, 10, "At the start of battle: restore caster's MP to 100% (turns 1 to 4) and inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
+    ("1800018242", "Boost Skill: Thunder Strike", 0, 3, 0, 0, 10, "At the start of battle: fill caster's LB gauge to max (turns 1 to 3) and inflict unmitigated 10% Max HP damage to all enemies at the end of turns 1 to 3"),
+    ("1800018388", "Boost Skill: Crimson Flare", 3, 0, 0, 0, 10, "At the start of battle: grant a 10,000,000 HP barrier (3T) and inflict unmitigated 10% Max HP damage to all enemies at the end of turns 1 to 3"),
+    ("1800018366", "Boost Skill: Radiant Surge", 0, 0, 4, 0, 10, "At the start of battle: restore caster's MP to 100% (turns 1 to 4) and inflict unmitigated 10% Max HP damage to all enemies at the end of turns 1 to 3"),
     ("1800018219", "Boost Skill: MP Refill", 0, 0, 4, 0, 0, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
     ("1800018244", "Boost Skill: MP Refill", 0, 0, 4, 0, 0, "At the start of battle, restore the caster's MP to 100% at the start of turns 1 to 4"),
     ("1800018243", "Boost Skill: Cooldown Reset", 0, 0, 0, 4, 0, "At the start of battle, reduce cooldown timers of the caster's special abilities by 99 turns at the start of turns 1 to 4"),
-    ("1800016587", "Boost Skill: Darkness", 0, 0, 0, 0, 10, "At the start of battle: inflict unmitigated 10% Max HP damage to all enemies at the end of turn 1"),
-    ("1800018321", "Boost Skill: Azure Slash", 0, 0, 0, 0, 15, "At the start of battle: inflict unmitigated 15% Max HP damage to all enemies at the end of turn 1"),
+    ("1800016587", "Boost Skill: Darkness", 0, 0, 0, 0, 10, "At the start of battle: inflict unmitigated 10% Max HP damage to all enemies at the end of turns 1 to 3"),
+    ("1800018321", "Boost Skill: Azure Slash", 0, 0, 0, 0, 15, "At the start of battle: inflict unmitigated 15% Max HP damage to all enemies at the end of turns 1 to 3"),
 ]
 
 
@@ -245,7 +245,7 @@ def main() -> None:
             while rem > 0:
                 chunk = min(5, rem)
                 effs.append("1010")
-                cargs.append(f"0,{chunk},1,1,{pct_uid_base + slot}")
+                cargs.append(f"0,{chunk},3,1,{pct_uid_base + slot}")
                 targets.append("1")
                 areas.append("2")
                 rem -= chunk
