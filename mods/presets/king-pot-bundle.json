@@ -1,0 +1,15 @@
+{
+    "name": "Enhancement & Ability Awakening Bundle",
+    "units": [    
+        {"master_id": "900000301", "count": 1500, "level": 10, "name": "King Tough Pot (HP)"},
+        {"master_id": "900001301", "count": 1500, "level": 100, "name": "King Magi Pot (MP)"},
+        {"master_id": "900002301", "count": 1500, "level": 100, "name": "King Power Pot (ATK)"},
+        {"master_id": "900003301", "count": 1500, "level": 100, "name": "King Shield Pot (DEF)"},
+        {"master_id": "900004301", "count": 1500, "level": 100, "name": "King Smart Pot (MAG)"},
+        {"master_id": "900005301", "count": 1500, "level": 100, "name": "King Soul Pot (SPR)"},
+        {"master_id": "905000104", "count": 5000, "level": 1000, "name": "King Burst Pot (LB)"}
+    ],
+    "items": [],
+    "equipment": [],
+    "vision_cards": []
+}
