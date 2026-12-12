@@ -1,0 +1,22 @@
+{
+  "name": "Custom Fragments & Gear",
+  "units": [],
+  "items": [
+    {"item_type": 20, "item_id": 882000324, "count": 350, "name": "Atoning Gunslinger Vincent Fragment"},
+    {"item_type": 20, "item_id": 882000323, "count": 350, "name": "Cloud & Zack Fragment"},
+    {"item_type": 20, "item_id": 882000326, "count": 350, "name": "Final Cetra Aerith Fragment"},
+    {"item_type": 20, "item_id": 250017200, "count": 1000, "name": "Young Hero Zack Fragment"},
+    {"item_type": 20, "item_id": 250014400, "count": 350, "name": "Avalanche's Barret Fragment"},
+    {"item_type": 20, "item_id": 882000317, "count": 350, "name": "SeeD Elite Squall Fragment"},
+    {"item_type": 20, "item_id": 882000357, "count": 200, "name": "Legend of Origin Snovlinka Fragment"}
+  ],
+  "equipment": [
+    {"item_id": 409075000, "count": 1, "name": "Zack's Gloves (CCFFVIIR)"},
+    {"item_id": 303008700, "count": 1, "name": "Buster Sword (FFVII REMAKE)"},
+    {"item_id": 302015200, "count": 4, "name": "Dark Ragnarok++"},
+    {"item_id": 309007400, "count": 4, "name": "Dark Kaiser Knuckle++"},
+    {"item_id": 313009700, "count": 4, "name": "Dark Aldebaran++"},
+    {"item_id": 880000276, "count": 2, "name": "Dark Excalibur"}
+  ],
+  "vision_cards": []
+}

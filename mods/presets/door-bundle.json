@@ -1,0 +1,14 @@
+{
+    "name": "Enhancement & Ability Awakening Bundle",
+    "units": [    
+        {"master_id": "903001102", "count": 750, "level": 1, "name": "Tough Door (HP)"},
+        {"master_id": "903001202", "count": 750, "level": 1, "name": "Magi Door (MP)"},
+        {"master_id": "903001302", "count": 750, "level": 1, "name": "Power Door (ATK)"},
+        {"master_id": "903001402", "count": 750, "level": 1, "name": "Shield Door (DEF)"},
+        {"master_id": "903001502", "count": 750, "level": 1, "name": "Smart Door (MAG)"},
+        {"master_id": "903001602", "count": 750, "level": 1, "name": "Soul Door (SPR)"}
+    ],
+    "items": [],
+    "equipment": [],
+    "vision_cards": []
+}
