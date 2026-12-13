@@ -41,10 +41,18 @@ def main() -> None:
     entries, sizes, outputs = [], {}, {}
     with zipfile.ZipFile(args.upstream_zip) as up:
         for fidx, dat, decoded in TABLES:
-            base = up.read(EN + dat).rstrip(b"\n") + b"\n"
             lines = (args.custom / EN / dat).read_text(encoding="utf-8").split("\n")
             ours = [l for l in lines if "^" in l and OURS.search(l.split("^", 1)[0])]
             assert ours, f"No custom entries in {dat}"
+            if EN + dat not in up.namelist():
+                # Upstream did not ship this table, so the installed copy is still ours (with our lines).
+                # Leave it as is; mst_text.bin only needs our entries and that file's size.
+                for line in ours:
+                    key, val = line.split("^")[:2]
+                    entries.append((fidx, key, val))
+                sizes[fidx] = (args.custom / EN / dat).stat().st_size
+                continue
+            base = up.read(EN + dat).rstrip(b"\n") + b"\n"
             for line in ours:
                 key, val = line.split("^")[:2]
                 assert f"\n{key}^".encode() not in base, f"Upstream already defines {key}"
