@@ -6,5 +6,6 @@
   "upstream_repo": "Elvlin/exvius-offline-beta",
   "icon_master": "branding/icon_master.png",
   "icon_background_rgba": [36, 6, 18, 255],
-  "aspect_ratio": "9:16"
+  "aspect_ratio": "9:16",
+  "screen_orientation": "sensorPortrait"
 }
