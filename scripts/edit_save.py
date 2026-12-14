@@ -198,6 +198,44 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
     }
 
 
+DAISY_LEGACY_MAP = {
+    1800018172: 709020,
+    1800018173: 709021,
+    "1800018172": "709020",
+    "1800018173": "709021",
+}
+
+
+def migrate_daisy_abilities(obj) -> int:
+    """Rewrite legacy Exvius Custom Daisy Cover III/V IDs (1800018172/73) to upstream IDs (709020/21)."""
+    count = 0
+    if isinstance(obj, dict):
+        for k, v in list(obj.items()):
+            if v in DAISY_LEGACY_MAP and not isinstance(v, bool):
+                obj[k] = DAISY_LEGACY_MAP[v]
+                count += 1
+            elif isinstance(v, str) and ("1800018172" in v or "1800018173" in v):
+                nv = v.replace("1800018172", "709020").replace("1800018173", "709021")
+                if nv != v:
+                    obj[k] = nv
+                    count += 1
+            else:
+                count += migrate_daisy_abilities(v)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            if v in DAISY_LEGACY_MAP and not isinstance(v, bool):
+                obj[i] = DAISY_LEGACY_MAP[v]
+                count += 1
+            elif isinstance(v, str) and ("1800018172" in v or "1800018173" in v):
+                nv = v.replace("1800018172", "709020").replace("1800018173", "709021")
+                if nv != v:
+                    obj[i] = nv
+                    count += 1
+            else:
+                count += migrate_daisy_abilities(v)
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Inspect, edit, apply presets, and push Exvius Custom save .zip archives.")
     parser.add_argument("--in", dest="in_zip", default="save/exvius-beta-test-save.zip", help="Input save .zip")
@@ -207,6 +245,7 @@ def main() -> None:
     parser.add_argument("--player-name", help="Update in-game player handle_name (e.g. Rain)")
     parser.add_argument("--profile-name", help="Save slot label shown in Save Management")
     parser.add_argument("--apply-preset", action="append", default=[], help="Path to a JSON grant preset (repeatable)")
+    parser.add_argument("--migrate-daisy", action="store_true", help="Migrate legacy Daisy Cover III/V IDs (1800018172/73 -> 709020/21) for upstream v0.2.10+")
     parser.add_argument("--show", action="store_true", help="Print current save summary without writing")
     parser.add_argument("--push", metavar="SAVE_ZIP", nargs="?", const="", help="Push output (or given) save .zip to tablet via adb")
     args = parser.parse_args()
@@ -219,6 +258,7 @@ def main() -> None:
         and not args.player_name
         and not args.profile_name
         and not args.apply_preset
+        and not args.migrate_daisy
         and not args.show
     ):
         push_save(Path(args.push).resolve())
@@ -282,6 +322,10 @@ def main() -> None:
             f"+{summary['units_added']} units, +{summary['items_added']} items/materia, "
             f"+{summary['equip_added']} equipment, +{summary['vcs_added']} VCs"
         )
+
+    if args.migrate_daisy:
+        replaced = migrate_daisy_abilities(campaign)
+        print(f"Daisy legacy ID migration: {replaced} reference(s) updated (1800018172/73 -> 709020/21)")
 
     # Serialize campaign.json compactly and recompute all manifest entry hashes/lengths
     campaign_bytes = json.dumps(campaign, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
