@@ -88,11 +88,11 @@ def make_cast_row(
     }
 
 
-def convert_to_autocast_passive(orig: dict, helper_id: str) -> dict:
+def convert_to_autocast_passive(orig: dict, helper_id: str, self_only: bool) -> dict:
     """Convert a JP Boost Skill passive into a Global ver.9.0.0 eff=103 battle-start autocast."""
     r = dict(orig)
     r["a4hXTIm0"] = "1"
-    r["oPD4yL58"] = "2"
+    r["oPD4yL58"] = "0" if self_only else "2"  # area: self / all
     r["oL6zdpD0"] = "3"
     r["yjY4GK3X"] = "1"
     r["5w1o9DPV"] = "3"
@@ -262,7 +262,7 @@ def main() -> None:
         # Replace passive row in ab_lines
         for i, row in enumerate(ab_lines):
             if row["Ga5V42LZ"] == boost_id:
-                ab_lines[i] = convert_to_autocast_passive(row, hid)
+                ab_lines[i] = convert_to_autocast_passive(row, hid, pct_hp == 0)
                 patched_ids.append(boost_id)
                 break
 
