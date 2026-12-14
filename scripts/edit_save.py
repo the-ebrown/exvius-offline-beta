@@ -211,7 +211,7 @@ def migrate_daisy_abilities(obj) -> int:
     count = 0
     if isinstance(obj, dict):
         for k, v in list(obj.items()):
-            if v in DAISY_LEGACY_MAP and not isinstance(v, bool):
+            if isinstance(v, (int, str)) and not isinstance(v, bool) and v in DAISY_LEGACY_MAP:
                 obj[k] = DAISY_LEGACY_MAP[v]
                 count += 1
             elif isinstance(v, str) and ("1800018172" in v or "1800018173" in v):
@@ -223,7 +223,7 @@ def migrate_daisy_abilities(obj) -> int:
                 count += migrate_daisy_abilities(v)
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
-            if v in DAISY_LEGACY_MAP and not isinstance(v, bool):
+            if isinstance(v, (int, str)) and not isinstance(v, bool) and v in DAISY_LEGACY_MAP:
                 obj[i] = DAISY_LEGACY_MAP[v]
                 count += 1
             elif isinstance(v, str) and ("1800018172" in v or "1800018173" in v):
