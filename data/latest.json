@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "revision": 63,
-  "version": "2026.12.13.63",
-  "minAppVersionCode": 9143,
+  "revision": 64,
+  "version": "2026.12.14.64",
+  "minAppVersionCode": 9144,
   "packs": [
     {
       "id": "data-001",
@@ -299,6 +299,13 @@
       "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/v0.2.9/exvius-content-r52.zip"
     },
     {
+      "id": "content-r53",
+      "size": 239647103,
+      "unpackedSize": 622313677,
+      "sha256": "4263bafb7f2bc7f5ecaafb532bb80e26562df53303043a5e0f68c64c8183d106",
+      "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/v0.2.10/exvius-content-r53.zip"
+    },
+    {
       "id": "custom-r1",
       "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r1/exvius-custom-r1.zip",
       "size": 21527655,
@@ -376,9 +383,9 @@
       "sha256": "24b4912e07b321f378801fa73b76b0cb61adf31bbece8da4f9a1152a933a3851"
     }
   ],
-  "downloadBytes": 24524896302,
-  "installedBytes": 29536681900,
-  "files": 15639,
+  "downloadBytes": 24764543405,
+  "installedBytes": 30158995577,
+  "files": 15641,
   "app": {
     "version": "0.2.9-custom.1",
     "versionName": "custom.0.2.9-custom.1",
