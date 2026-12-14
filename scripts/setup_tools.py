@@ -43,8 +43,8 @@ def setup_venv() -> None:
     if not pip_bin.exists():
         print("[1/5] Creating Python virtualenv...")
         subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
-    print("[1/5] Installing Pillow into .tools/venv...")
-    subprocess.run([str(pip_bin), "install", "--quiet", "--upgrade", "pillow"], check=True)
+    print("[1/5] Installing Pillow and Capstone into .tools/venv...")
+    subprocess.run([str(pip_bin), "install", "--quiet", "--upgrade", "pillow", "capstone"], check=True)
 
 
 def setup_jdk() -> None:
