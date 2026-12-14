@@ -1,0 +1,56 @@
+{
+    "name": "Esper Awakening Supercites (all espers, ★1-★3 to max level)",
+    "units": [],
+    "items": [
+        {
+            "item_type": 20,
+            "item_id": 107002700,
+            "count": 642,
+            "name": "Red Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107002800,
+            "count": 138,
+            "name": "Blue Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107002900,
+            "count": 154,
+            "name": "Green Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107003000,
+            "count": 60,
+            "name": "White Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107003100,
+            "count": 60,
+            "name": "Black Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107003200,
+            "count": 27,
+            "name": "Yellow Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107003300,
+            "count": 54,
+            "name": "Orange Supercite"
+        },
+        {
+            "item_type": 20,
+            "item_id": 107003400,
+            "count": 27,
+            "name": "Violet Supercite"
+        }
+    ],
+    "equipment": [],
+    "vision_cards": []
+}
