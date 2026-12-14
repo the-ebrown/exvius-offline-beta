@@ -166,6 +166,9 @@ def patch_manifest(manifest_path: Path, cfg: dict) -> None:
     text = text.replace(old_pkg, new_pkg)
     text = text.replace('android:label="Exvius Offline"', f'android:label="{app_name}"')
     text = text.replace('android:label="Exvius"', f'android:label="{app_name}"')
+    orientation = cfg.get("screen_orientation")
+    if orientation:
+        text = text.replace('android:screenOrientation="portrait"', f'android:screenOrientation="{orientation}"')
     manifest_path.write_text(text, encoding="utf-8")
 
 
