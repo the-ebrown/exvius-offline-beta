@@ -37,6 +37,12 @@ CLIENT_PATCHES = [
         "find": bytes.fromhex("1f000071" "e8079f1a" "28a50439"),
         "replace": bytes.fromhex("1f000071" "08008052" "28a50439"),
     },
+    {
+        "name": "DamageEveryTurn 64-bit % Max HP (remove 2.147B int32 cap)",
+        "symbol": "_ZN10BattleUnit21updateDamageEveryTurnEi",
+        "find": bytes.fromhex("0800781e" "047d4093"),
+        "replace": bytes.fromhex("0400789e" "1f2003d5"),
+    },
 ]
 
 # ---- house rules ------------------------------------------------------------------------------------------
