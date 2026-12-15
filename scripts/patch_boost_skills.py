@@ -238,19 +238,51 @@ def main() -> None:
                 targets.append("3")
                 areas.append("0")
         if pct_hp > 0:
-            # Split into 5% eff=1010 (DamageEveryTurnData) slots so each tick stays under INT32_MAX
-            # up to 42.9B HP bosses; unique UIDs per Boost Skill so multiple party units stack cleanly.
+            # Split into 5% eff=1010 (DamageEveryTurnData) slots with turnCnt=1, and re-apply
+            # at the start of Turn 2 & Turn 3 via caster-attached eff=132 delayed casts so boss
+            # self-dispels or player Dispels on Turn 1/2 cannot cancel Turn 2/3 % Max HP ticks.
+            pct_effs: list[str] = []
+            pct_args: list[str] = []
+            pct_targs: list[str] = []
+            pct_areas: list[str] = []
             rem = pct_hp
             slot = 1
             while rem > 0:
                 chunk = min(5, rem)
-                effs.append("1010")
-                cargs.append(f"0,{chunk},3,1,{pct_uid_base + slot}")
-                targets.append("1")
-                areas.append("2")
+                pct_effs.append("1010")
+                pct_args.append(f"0,{chunk},1,1,{pct_uid_base + slot}")
+                pct_targs.append("1")
+                pct_areas.append("2")
                 rem -= chunk
                 slot += 1
             pct_uid_base += 10
+
+            # Turn 1 application directly on battle start
+            effs.extend(pct_effs)
+            cargs.extend(pct_args)
+            targets.extend(pct_targs)
+            areas.extend(pct_areas)
+
+            # Caster-attached delayed casts for Turn 2 (delay=1) and Turn 3 (delay=2)
+            for delay in (1, 2):
+                pid = alloc_id()
+                prow = make_cast_row(
+                    pid,
+                    cast_name,
+                    pct_effs,
+                    pct_args,
+                    targets=pct_targs,
+                    areas=pct_areas,
+                )
+                new_ab_rows.append(prow)
+                ab_by_id[pid] = prow
+                new_exp_rows.append({"Ga5V42LZ": pid, "T7aEx3Mj": desc})
+                new_name_entries.append((f"MST_ABILITY_NAME_{pid}", cast_name))
+                new_short_entries.append((f"MST_ABILITY_SHORTDESCRIPTION_{pid}", desc))
+                effs.append("132")
+                cargs.append(f"{pid},1,{delay},100,0,{pid}")
+                targets.append("3")
+                areas.append("0")
 
         hrow = make_cast_row(hid, cast_name, effs, cargs, targets=targets, areas=areas, elem=elem, frames=frames, vfx=vfx)
         new_ab_rows.append(hrow)
