@@ -1,0 +1,47 @@
+{
+  "name": "Untouchable Team (5x Evade, Provoke, Status, Death, Guts & All-Elem Resist)",
+  "units": [],
+  "items": [
+    {"item_type": 22, "item_id": 1500000263, "count": 5, "name": "Escape Artist (50% Phys Evade)"},
+    {"item_type": 22, "item_id": 1500000111, "count": 5, "name": "Sea Dragon (30% Phys Evade)"},
+    {"item_type": 22, "item_id": 1500000144, "count": 5, "name": "Fallen Moon (30% Phys Evade)"},
+    {"item_type": 22, "item_id": 504245598, "count": 5, "name": "Swift Wind Body Art (30% Phys Evade)"},
+
+    {"item_type": 22, "item_id": 1500000238, "count": 5, "name": "Tower Defense (100% All-8 Status + 40% All-Elem Resist)"},
+    {"item_type": 22, "item_id": 1500000213, "count": 5, "name": "Chains of Protection (100% All-8 Status + 20% All-Elem Resist)"},
+    {"item_type": 22, "item_id": 504203180, "count": 5, "name": "Discernment (100% All-8 Status Immunity)"},
+
+    {"item_type": 22, "item_id": 504234461, "count": 5, "name": "Oerba's Boon (100% Instant Death Immunity)"},
+    {"item_type": 22, "item_id": 504244730, "count": 5, "name": "Earth Dwells the Heart (100% Instant Death Immunity)"},
+
+    {"item_type": 22, "item_id": 1820000480, "count": 5, "name": "Thoughts of Friends and Family (50% Passive Provoke)"},
+    {"item_type": 22, "item_id": 504212360, "count": 5, "name": "Sworn Six's Pride - Light (50% Passive Provoke)"},
+
+    {"item_type": 22, "item_id": 504245508, "count": 5, "name": "Pandemonium Dominator (+30% All-8 Elemental Resist)"},
+    {"item_type": 22, "item_id": 504226882, "count": 5, "name": "Original Arrival (+30% All-8 Elemental Resist)"},
+    {"item_type": 22, "item_id": 881000099, "count": 5, "name": "Merciless Ruler (+30% All-8 Elemental Resist)"},
+    {"item_type": 22, "item_id": 881000088, "count": 5, "name": "Memory of the Hymn of the Fayth (+30% All-8 Elemental Resist)"},
+    {"item_type": 22, "item_id": 881000141, "count": 5, "name": "Growing Fear of Death (+30% All-8 Elemental Resist)"}
+  ],
+  "equipment": [
+    {"item_id": 1100000833, "count": 5, "name": "High Celestite Coat of Will+ (100% Phys Evade)"},
+    {"item_id": 1100000767, "count": 5, "name": "Ninja's Celestite Chainmail of Will+ (100% Provoke + 50% Phys Evade)"},
+    {"item_id": 1100000618, "count": 5, "name": "Ready Steady Garb (50% Phys Evade)"},
+    {"item_id": 1100000714, "count": 5, "name": "Prophet's Celestite Diadem of Will+ (100% All-8 Status Immunity)"},
+
+    {"item_id": 409013100, "count": 5, "name": "Great Raven's Cape (100% Passive Provoke)"},
+    {"item_id": 1100000577, "count": 5, "name": "Star of Gifting+ (75% Passive Provoke)"},
+
+    {"item_id": 409001700, "count": 5, "name": "Safety Bit (100% Instant Death Immunity)"},
+    {"item_id": 1100000371, "count": 5, "name": "Floating Hearts (100% Instant Death Immunity)"},
+    {"item_id": 402001800, "count": 5, "name": "Genji Shield (100% Instant Death Immunity)"},
+    {"item_id": 407003500, "count": 5, "name": "Genji Armor (FFBE) (100% Instant Death Immunity)"},
+
+    {"item_id": 401004500, "count": 5, "name": "Onion Shield (FFIII) (+30% All-8 Elemental Resist)"}
+  ],
+  "vision_cards": [
+    {"vc_id": "401003901", "count": 5, "level": 1, "name": "A Happy Family (100% Death Immunity + Guts)"},
+    {"vc_id": "401005601", "count": 5, "level": 1, "name": "Steady and Sacred Shield (+30% All-Elem Resist + Guts)"},
+    {"vc_id": "100004501", "count": 5, "level": 1, "name": "A Hero Arrives! (+30% Phys Evade)"}
+  ]
+}
