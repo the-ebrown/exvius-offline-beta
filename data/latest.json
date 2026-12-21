@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "revision": 70,
-  "version": "2026.12.20.70",
-  "minAppVersionCode": 9146,
+  "revision": 71,
+  "version": "2026.12.21.71",
+  "minAppVersionCode": 9147,
   "packs": [
     {
       "id": "data-001",
@@ -423,17 +423,38 @@
       "size": 2847,
       "unpackedSize": 2687,
       "sha256": "442d03c1791999cb8d9dbb4c5ebd4b9cddc6c965c47659cdd49b316185c3eac8"
+    },
+    {
+      "id": "content-r56",
+      "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/data-r56/exvius-content-r56.zip",
+      "size": 790629276,
+      "unpackedSize": 1259249156,
+      "sha256": "8d41bd63a8faf2eba3f820d56fed927db2ca8fb08711ba31a1ab88552fea1af3"
+    },
+    {
+      "id": "content-r57",
+      "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/data-r57/exvius-content-r57.zip",
+      "size": 14840413,
+      "unpackedSize": 89659218,
+      "sha256": "b9eee317d601d3ab475fee6df312f5848070aca5c65e5008358d204c90ece50f"
+    },
+    {
+      "id": "custom-r16",
+      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r16/exvius-custom-r16.zip",
+      "size": 22402726,
+      "unpackedSize": 190403108,
+      "sha256": "2a100fa76ed113d8ceb10fc57128a1addd82998f2ed786bd4359577bcb4131c0"
     }
   ],
-  "downloadBytes": 25066691443,
-  "installedBytes": 30979241232,
+  "downloadBytes": 25894563858,
+  "installedBytes": 32518552714,
   "files": 15642,
   "app": {
-    "version": "0.2.12-custom.1",
-    "versionName": "custom.0.2.12-custom.1",
-    "versionCode": 9146,
-    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.12-custom.1/exvius-custom-v0.2.12-custom.1.apk",
-    "size": 55857543,
-    "sha256": "9cce5bf9e556dd1982e44f4ce202cd57ae05799adface9f0e37e4f3a68fea94f"
+    "version": "0.2.13-custom.1",
+    "versionName": "custom.0.2.13-custom.1",
+    "versionCode": 9147,
+    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.13-custom.1/exvius-custom-v0.2.13-custom.1.apk",
+    "size": 55873927,
+    "sha256": "bd3cc8948e36b87740cf49b6182f17e31a11a4f6ad31fc3ff68ef0c51cb484bc"
   }
 }
