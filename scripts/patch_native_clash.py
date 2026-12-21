@@ -614,6 +614,51 @@ def patch_scoring(data: bytearray, check_only: bool, verbose: bool) -> None:
     print(f"  Patched libgame.so: {name} ({len(patches)} sites, new code at {cave_va:#x})")
 
 
+def patch_friends_ex3(data: bytearray, symbols: dict, check_only: bool, verbose: bool) -> None:
+    """Default every ReinforcementInfo (friends/companions) to EX+3 (nvExLv=3) and Lv.130 cap (limitExLvNum=10)."""
+    name = "Friends always EX+3 (ReinforcementInfo nvExLv=3, limitExLvNum=10)"
+    sym = "_ZN17ReinforcementInfoC1Ev"
+    if sym not in symbols:
+        sys.exit(f"Native Clash patch: symbol {sym} not found ({name}).")
+    start, size = symbols[sym]
+    body = bytes(data[start:start + size])
+    # str wzr, [x19, #0x4d8] ; str wzr, [x19, #0x2ac] ; ldr x8, [x23, #0x28]
+    pattern = bytes.fromhex("7fda04b9" "7fae02b9" "e81640f9")
+    hits = [i for i in range(0, size - len(pattern) + 1, 4) if body[i:i + len(pattern)] == pattern]
+    if len(hits) != 1:
+        sys.exit(f"Native Clash patch: expected 1 match in {sym}, found {len(hits)} ({name}).")
+    patch_site = start + hits[0] + 4  # str wzr, [x19, #0x2ac]
+
+    seg = server_segment(bytes(data))
+    cave_off = (seg["offset"] + seg["filesz"] + 15) & ~15
+    cave_va = cave_off - seg["offset"] + seg["vaddr"]
+    words = [
+        0x52800068,  # mov w8, #3
+        0xB9027A68,  # str w8, [x19, #0x278]  (nvExLv = 3)
+        0x52800148,  # mov w8, #10
+        0xB902AE68,  # str w8, [x19, #0x2ac]  (limitExLvNum = 10)
+        b(cave_va + 16, patch_site + 4),
+    ]
+    cave_end = cave_off + 4 * len(words)
+    later = [p["offset"] for p in program_headers(bytes(data)) if p["offset"] > seg["offset"]]
+    if cave_end > (min(later) if later else len(data)) or any(data[cave_off:cave_end]):
+        sys.exit(f"Native Clash patch: no free space after the server segment ({name}).")
+
+    jump_word = b(patch_site, cave_va)
+    listing = check_words([jump_word], patch_site) + check_words(words, cave_va)
+    if verbose:
+        print("\n".join("    " + line for line in listing))
+    if check_only:
+        print(f"  Would patch {name}: site {patch_site:#x} -> cave {cave_va:#x}")
+        return
+    struct.pack_into("<I", data, patch_site, jump_word)
+    for i, w in enumerate(words):
+        struct.pack_into("<I", data, cave_off + 4 * i, w)
+    new_size = cave_end - seg["offset"]
+    struct.pack_into("<QQ", data, seg["at"] + 0x20, new_size, new_size)
+    print(f"  Patched libgame.so: {name} (site {patch_site:#x}, cave {cave_va:#x})")
+
+
 def apply(lib: Path, check_only: bool = False, verbose: bool = False) -> None:
     data = bytearray(lib.read_bytes())
     symbols = dynamic_symbols(bytes(data))
@@ -633,6 +678,7 @@ def apply(lib: Path, check_only: bool = False, verbose: bool = False) -> None:
         data[at:at + len(p["replace"])] = p["replace"]
         print(f"  Patched libgame.so: {p['name']} (file offset {at:#x})")
     patch_scoring(data, check_only, verbose)
+    patch_friends_ex3(data, symbols, check_only, verbose)
     if not check_only:
         lib.write_bytes(bytes(data))
 

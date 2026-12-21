@@ -391,6 +391,68 @@ def apply_smali_overrides(work_dir: Path) -> None:
         print(f"  Applied {count} custom override file(s) from overrides/apk/")
 
 
+def patch_friend_ex(work_dir: Path) -> None:
+    """Hook custom-rules.apk overlay into GameAssets.attach and single-launch data updates into DataUpdates."""
+    # 1. Hook GameAssets.attach to overlay client/custom-rules.apk (if installed) on top of client/game-assets.apk
+    game_assets_hits = list(work_dir.glob("smali*/com/exvius/local/GameAssets.smali"))
+    if not game_assets_hits:
+        raise RuntimeError("GameAssets.smali not found; cannot apply FriendExPatch custom-rules hook")
+    ga_path = game_assets_hits[0]
+    ga_text = ga_path.read_text(encoding="utf-8")
+    if "FriendExPatch;->attachCustomRules" not in ga_text:
+        ga_anchor = "    invoke-interface {v2, v1}, Ljava/util/Set;->add(Ljava/lang/Object;)Z"
+        if ga_anchor not in ga_text:
+            raise RuntimeError(f"Expected anchor not found in {ga_path}")
+        ga_inject = (
+            "    invoke-static {p0, v1}, Lcom/exvius/local/FriendExPatch;->attachCustomRules(Landroid/content/Context;Landroid/content/res/Resources;)V\n\n"
+            + ga_anchor
+        )
+        ga_path.write_text(ga_text.replace(ga_anchor, ga_inject, 1), encoding="utf-8")
+        print(f"  Hooked FriendExPatch.attachCustomRules into {ga_path.relative_to(work_dir)}")
+
+    # 2. Apply discovered data/app updates immediately on Launch 1 instead of waiting for Launch 2
+    du_hits = list(work_dir.glob("smali*/com/exvius/local/DataUpdates.smali"))
+    if not du_hits:
+        raise RuntimeError("DataUpdates.smali not found; cannot apply single-launch update patch")
+    du_path = du_hits[0]
+    du_text = du_path.read_text(encoding="utf-8")
+    du_anchor = (
+        "    invoke-static {p0, v1, v0}, Lcom/exvius/local/DataUpdates;->discoverUpdate(Landroid/content/Context;Ljava/io/File;I)V\n"
+        "\n"
+        "    .line 681\n"
+        "    :cond_5\n"
+        "    return v3"
+    )
+    du_inject = (
+        "    invoke-static {p0, v1, v0}, Lcom/exvius/local/DataUpdates;->discoverUpdate(Landroid/content/Context;Ljava/io/File;I)V\n"
+        "\n"
+        "    invoke-virtual {v1}, Ljava/io/File;->isFile()Z\n"
+        "\n"
+        "    move-result v5\n"
+        "\n"
+        "    if-eqz v5, :cond_5\n"
+        "\n"
+        "    new-instance v5, Lorg/json/JSONObject;\n"
+        "\n"
+        "    invoke-static {v1}, Lcom/exvius/local/DataUpdates;->read(Ljava/io/File;)Ljava/lang/String;\n"
+        "\n"
+        "    move-result-object v6\n"
+        "\n"
+        "    invoke-direct {v5, v6}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V\n"
+        "\n"
+        "    goto :goto_0\n"
+        "\n"
+        "    .line 681\n"
+        "    :cond_5\n"
+        "    return v3"
+    )
+    if du_inject not in du_text:
+        if du_anchor not in du_text:
+            raise RuntimeError(f"Expected discoverUpdate anchor not found in {du_path}")
+        du_path.write_text(du_text.replace(du_anchor, du_inject, 1), encoding="utf-8")
+        print(f"  Patched single-launch update install into {du_path.relative_to(work_dir)}")
+
+
 def update_manifests(
     cfg: dict,
     tag: str,
@@ -482,6 +544,7 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_font(work_dir, custom_font)
     generate_icons(work_dir, cfg)
     apply_smali_overrides(work_dir)
+    patch_friend_ex(work_dir)
     sys.path.insert(0, str(ROOT / "scripts"))
     import patch_native_clash  # noqa: E402  (Clash of Wills client patches; stops the build if one can't apply)
     patch_native_clash.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so")
