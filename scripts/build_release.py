@@ -546,8 +546,10 @@ def cmd_build(args: argparse.Namespace) -> Path:
     apply_smali_overrides(work_dir)
     patch_friend_ex(work_dir)
     sys.path.insert(0, str(ROOT / "scripts"))
-    import patch_native_clash  # noqa: E402  (Clash of Wills client patches; stops the build if one can't apply)
+    import patch_native_clash  # noqa: E402  (Clash of Wills client/server patches; stops the build if one can't apply)
     patch_native_clash.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so")
+    import patch_native_colosseum  # noqa: E402  (Colosseum 250 pts/win payout; 5 orbs per stage)
+    patch_native_colosseum.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so")
 
     print("\n[3/5] Rebuilding APK with Apktool + aapt2...")
     if unsigned_apk.exists():
