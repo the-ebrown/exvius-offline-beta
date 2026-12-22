@@ -64,6 +64,135 @@ def load_name_index() -> list[dict]:
 
 NAME_INDEX: list[dict] = []
 
+COW_SEASON_NAMES: dict[str, str] = {
+    "710001": "The Empress from Beyond",
+    "710101": "Dragon from Across Time",
+    "710201": "Brawler from Another World",
+    "710301": "Tower of Unknown Origin",
+    "710401": "Hydra of Unknown Origin",
+    "950001": "Tree of Unknown Origin",
+    "950101": "Fragment of the Beast",
+    "950201": "Fragment of the Egg",
+    "950301": "Dragon Spirit of Unknown Origin",
+    "950401": "Nightmare of Unknown Origin",
+    "950501": "Trickster of Unknown Origin",
+    "950601": "Assimilator of Unknown Origin",
+    "950701": "Manticore of Unknown Origin",
+    "950801": "Amphibian of Unknown Origin",
+    "950901": "Kappa of Unknown Origin",
+    "951001": "Champion of Unknown Origin",
+    "951101": "Automaton of Unknown Origin",
+    "951201": "Gingerbread Man of Unknown Origin",
+    "951301": "Hare of Unknown Origin",
+    "951401": "Moth of Unknown Origin",
+    "951501": "Shogun of Unknown Origin",
+    "951601": "Moon of Unknown Origin",
+    "951701": "Wolf of Unknown Origin",
+    "951801": "Dark Swordswoman from Beyond",
+    "951901": "Harpy of Unknown Origin",
+    "952001": "Metal Dragon from Across Time",
+    "952101": "Songstress of Unknown Origin",
+    "952201": "Dog Spirit of Unknown Origin",
+    "952301": "Warmachine of Unknown Origin",
+    "952401": "Yeti of Unknown Origin",
+    "952501": "Shinobi of Unknown Origin",
+    "952601": "Sun Dragon of Unknown Origin",
+    "952701": "Sea Serpent of Unknown Origin",
+    "952801": "Centaur of Unknown Origin",
+    "952901": "Evil Deity of Unknown Origin",
+}
+
+
+def extract_cow_seasons(campaign: dict) -> list[dict]:
+    """Return all Clash of Wills seasons with progress (or currently active) in campaign.json."""
+    tfa = campaign.get("exvius_tfa") or {}
+    active_dungeon = str(tfa.get("dungeon") or "")
+    seasons = tfa.get("seasons") or {}
+    out: list[dict] = []
+    for did, s in seasons.items():
+        did_s = str(did)
+        l6_list = (s.get("groups") or {}).get("L6XRZb0z") or []
+        l6 = l6_list[0] if l6_list else {}
+        aj_list = (s.get("groups") or {}).get("AJb8pF71") or []
+        max_lv = int(l6.get("CTnSr2yb") or 1)
+        cleared_lv = int(l6.get("RdD05iaE") or 0)
+        best_score = int(s.get("best_score") or (aj_list[0].get("7HSK9eBV") if aj_list else 0) or 0)
+        is_active = did_s == active_dungeon
+        if not is_active and best_score <= 0 and cleared_lv <= 0 and max_lv <= 1:
+            continue
+        out.append(
+            {
+                "dungeon_id": did_s,
+                "name": COW_SEASON_NAMES.get(did_s, f"CoW Season {did_s}"),
+                "active": is_active,
+                "max_level": max_lv,
+                "cleared_level": cleared_lv,
+                "best_score": best_score,
+            }
+        )
+    out.sort(key=lambda r: (not r["active"], -r["cleared_level"], -r["max_level"], -r["best_score"], r["dungeon_id"]))
+    return out
+
+
+def apply_cow_actions(campaign: dict, actions: dict[str, str]) -> None:
+    """End (grant ranking rewards + reset) or reset selected Clash of Wills seasons."""
+    if not actions:
+        return
+    tfa = campaign.get("exvius_tfa")
+    if not isinstance(tfa, dict):
+        return
+    seasons = tfa.get("seasons")
+    if not isinstance(seasons, dict):
+        return
+
+    reward_items: list[dict] = []
+    for did, action in actions.items():
+        did_s = str(did)
+        if action not in ("end", "reset") or did_s not in seasons:
+            continue
+        s = seasons[did_s]
+        if action == "end":
+            l6_list = (s.get("groups") or {}).get("L6XRZb0z") or []
+            l6 = l6_list[0] if l6_list else {}
+            cleared_lv = int(l6.get("RdD05iaE") or 0)
+            # Scale end-of-season ranking payout by cleared boss level (Lv.99 = full Rank 1 payout)
+            scale = max(0.1, min(1.0, cleared_lv / 99.0)) if cleared_lv > 0 else 0.1
+            xeno = int(round(1000 * scale))
+            ex_coins = int(round(1000 * scale))
+            stmr_tix = max(5, int(round(50 * scale)))
+            reward_items.extend(
+                [
+                    {"item_type": 20, "item_id": 1209001426, "count": xeno},      # Xenostone Shard
+                    {"item_type": 20, "item_id": 1209001380, "count": ex_coins},  # EX Coin
+                    {"item_type": 20, "item_id": 106211340, "count": stmr_tix},   # STMR Exchange Ticket
+                ]
+            )
+        # Remove season entry so re-entering this boss in-game starts a fresh Lv.1 season
+        del seasons[did_s]
+        if str(tfa.get("dungeon") or "") == did_s:
+            tfa["dungeon"] = None
+            tfa["active"] = None
+            tfa["best_score"] = 0
+            tfa["rewarded_level"] = 0
+            tfa["pending"] = False
+            tfa["claimed"] = False
+            tfa["selection"] = False
+            tfa["groups"] = {}
+            if isinstance(tfa.get("ranking_details"), dict):
+                tfa["ranking_details"].pop(did_s, None)
+
+    if reward_items:
+        tmp_path = ROOT / ".build" / f"cow_rewards_{int(time.time() * 1000)}.json"
+        tmp_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            tmp_path.write_text(
+                json.dumps({"name": "CoW Season End Rewards", "items": reward_items}),
+                encoding="utf-8",
+            )
+            edit_save.apply_preset(campaign, tmp_path)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
 
 def list_presets() -> list[dict]:
     result = []
@@ -105,6 +234,7 @@ def inspect_save_bytes(raw_zip: bytes) -> dict:
         "equipment_count": len(inv.get("equipment", [])),
         "items_count": len(inv.get("items", [])),
         "vision_cards_count": len(campaign.get("vision_cards", [])),
+        "cow_seasons": extract_cow_seasons(campaign),
     }
 
 
@@ -191,6 +321,11 @@ def apply_edits_to_zip(payload: dict) -> tuple[bytes, str]:
         if p_path.parent != PRESETS_DIR.resolve() or not p_path.exists():
             raise ValueError(f"Unknown preset: {fname}")
         edit_save.apply_preset(campaign, p_path)
+
+    # Apply Clash of Wills season actions (end / reset)
+    cow_actions = payload.get("cow_actions") or {}
+    if isinstance(cow_actions, dict) and cow_actions:
+        apply_cow_actions(campaign, cow_actions)
 
     # Apply ad-hoc custom grants
     custom_text = str(payload.get("custom_grants", "")).strip()
@@ -381,13 +516,21 @@ HTML_PAGE = r"""<!doctype html>
     </div>
   </div>
 
+  <div class="card" id="cowCard" style="display:none">
+    <h2>3. Clash of Wills Seasons (In Progress)</h2>
+    <div style="font-size:.85rem;color:var(--muted);margin-bottom:10px">
+      <strong>End &amp; Claim</strong> awards end-of-season ranking rewards (Xenostone Shards, EX Coins &amp; STMR Tickets scaled by cleared level) and resets the boss to Lv.1 so you can start a fresh season in-game.
+    </div>
+    <div id="cowList"></div>
+  </div>
+
   <div class="card">
-    <h2>3. Grant Presets (from mods/presets/)</h2>
+    <h2>4. Grant Presets (from mods/presets/)</h2>
     <div id="presetsList">Loading presets...</div>
   </div>
 
   <div class="card">
-    <h2>4. Custom Grants (Optional)</h2>
+    <h2>5. Custom Grants (Optional)</h2>
     <label for="searchInput">Quick ID Lookup (Units, Items, Equipment, Abilities/Materia &amp; Vision Cards)</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <select id="searchType" style="padding:11px 10px;border-radius:10px;border:1px solid var(--border);background:#140711;color:var(--text);font-size:.95rem">
@@ -498,6 +641,28 @@ document.getElementById("fileInput").addEventListener("change", async (e) => {
     if (!document.getElementById("profileName").value && data.profile_name) {
       document.getElementById("profileName").placeholder = data.profile_name;
     }
+    const cowCard = document.getElementById("cowCard");
+    const cowList = document.getElementById("cowList");
+    const seasons = data.cow_seasons || [];
+    if (seasons.length) {
+      cowCard.style.display = "block";
+      cowList.innerHTML = seasons.map(s => `
+        <div class="preset" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+          <div>
+            <div class="pname">${s.name} ${s.active ? '<span style="color:var(--gold);font-size:.8rem">[Active]</span>' : ''}</div>
+            <div class="psub">Dungeon ${s.dungeon_id} · Boss Lv. <strong>${s.cleared_level}</strong> cleared (Unlocked Lv. ${s.max_level}) · Best Score: ${Number(s.best_score).toLocaleString()}</div>
+          </div>
+          <select class="cow-action" data-dungeon="${s.dungeon_id}" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#140711;color:var(--text);font-size:.85rem">
+            <option value="">Keep as-is</option>
+            <option value="end">End Season &amp; Claim Rewards</option>
+            <option value="reset">Reset to Lv.1 Only</option>
+          </select>
+        </div>
+      `).join("");
+    } else {
+      cowCard.style.display = "none";
+      cowList.innerHTML = "";
+    }
     document.getElementById("downloadBtn").disabled = false;
     showMsg("Loaded " + file.name + " successfully.", true);
   } catch (err) {
@@ -541,6 +706,10 @@ document.getElementById("downloadBtn").addEventListener("click", async () => {
   btn.textContent = "Building edited save...";
   try {
     const presets = [...document.querySelectorAll('input[name="preset"]:checked')].map(el => el.value);
+    const cow_actions = {};
+    document.querySelectorAll('select.cow-action').forEach(el => {
+      if (el.value) cow_actions[el.dataset.dungeon] = el.value;
+    });
     const body = {
       zip_base64: uploadedBase64,
       filename: uploadedName,
@@ -551,6 +720,7 @@ document.getElementById("downloadBtn").addEventListener("click", async () => {
       profile_name: document.getElementById("profileName").value,
       player_name: document.getElementById("playerName").value,
       presets,
+      cow_actions,
       custom_grants: document.getElementById("customGrants").value,
     };
     const res = await fetch("/api/apply", {
