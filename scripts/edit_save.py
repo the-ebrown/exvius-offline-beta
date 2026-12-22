@@ -105,6 +105,9 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
         level = int(spec.get("level", 1))
         total_exp = int(spec.get("total_exp", 0))
         storage_state = int(spec.get("storage_state", 0))
+        nv_ex_level = int(spec.get("nv_ex_level", 0))
+        lb_level = int(spec.get("lb_level", 1))
+        limit_ex_level = int(spec.get("limit_ex_level", 0))
         for _ in range(count):
             unit_obj = {
                 "instance_id": str(next_uid),
@@ -113,13 +116,13 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
                 "exp": 0,
                 "total_exp": total_exp,
                 "lb_exp": 0,
-                "nv_ex_level": 0,
+                "nv_ex_level": nv_ex_level,
                 "guest": 0,
                 "storage_state": storage_state,
                 "favourite": 0,
                 "granted_rarity": None,
                 "first_get_unit_id": None,
-                "lb_level": 1,
+                "lb_level": lb_level,
                 "equipment": {"1": "0", "2": "0", "3": "0", "4": "0", "5": "0", "6": "0"},
                 "materia": [],
                 "vision_card": "",
@@ -128,6 +131,8 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
                 "brave_shift": 0,
                 "skin_id": 0,
             }
+            if limit_ex_level > 0:
+                unit_obj["limit_ex_level"] = limit_ex_level
             roster.append(unit_obj)
             next_uid += 1
             units_added += 1
