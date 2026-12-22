@@ -1,0 +1,59 @@
+{
+  "name": "Geralt of Rivia (NV+ EX+3 + Aerondight + Wolf Medallion + Kaer Morhen's Twilight)",
+  "units": [
+    {
+      "master_id": "891009927",
+      "count": 1,
+      "level": 130,
+      "nv_ex_level": 3,
+      "lb_level": 40,
+      "limit_ex_level": 10
+    }
+  ],
+  "items": [
+    {
+      "item_type": 20,
+      "item_id": 293000100,
+      "count": 10,
+      "name": "Transcension Pearl"
+    },
+    {
+      "item_type": 20,
+      "item_id": 290050100,
+      "count": 50,
+      "name": "Ability Awakening Cryst"
+    },
+    {
+      "item_type": 22,
+      "item_id": 881009901,
+      "count": 1,
+      "name": "Mutagen Generator (EX Ability: +50% All-Killer Cap)"
+    },
+    {
+      "item_type": 22,
+      "item_id": 1500000277,
+      "count": 1,
+      "name": "Eye of the Storm (EX Ability)"
+    }
+  ],
+  "equipment": [
+    {
+      "item_id": 880009901,
+      "count": 2,
+      "name": "Aerondight (TMR 1H Sword)"
+    },
+    {
+      "item_id": 880009902,
+      "count": 1,
+      "name": "Wolf School Medallion (STMR Accessory)"
+    }
+  ],
+  "vision_cards": [
+    {
+      "vc_id": "401099901",
+      "count": 1,
+      "level": 1,
+      "name": "Kaer Morhen's Twilight (Lv.1 Max)"
+    }
+  ]
+}
