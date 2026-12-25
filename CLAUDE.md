@@ -226,7 +226,7 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
    ```bash
    python3 scripts/build_release.py check --base-apk release/exvius-offline-v0.2.14-beta.apk
    ```
-   If one fails, upstream changed that code. Re-derive that patch; never skip it silently. `chain_rules: []` in `branding/config.json` turns the chain rules off, e.g. if Elvlin ships his own.
+   If one fails, upstream changed that code. Re-derive that patch; never skip it silently. `chain_rules: []` in `branding/config.json` turns the chain rules off, e.g. if upstream ships its own.
 3. Merge `upstream/main`. In `data/latest.json` and `update/latest.json` keep all of upstream's packs *and* our `custom-*` packs, with our newest pack last.
 4. If the release has new content packs, download them plus the previous ones and rebuild our data pack:
    ```bash

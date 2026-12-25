@@ -450,11 +450,11 @@
   "installedBytes": 32518552714,
   "files": 15642,
   "app": {
-    "version": "0.2.13-custom.1",
-    "versionName": "custom.0.2.13-custom.1",
-    "versionCode": 9147,
-    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.13-custom.1/exvius-custom-v0.2.13-custom.1.apk",
+    "version": "0.2.13-custom.5",
+    "versionName": "custom.0.2.13-custom.5",
+    "versionCode": 9148,
+    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.13-custom.5/exvius-custom-v0.2.13-custom.5.apk",
     "size": 55873927,
-    "sha256": "bd3cc8948e36b87740cf49b6182f17e31a11a4f6ad31fc3ff68ef0c51cb484bc"
+    "sha256": "7cbc1a86b1060e5614c49743440d38426138ba7637bcb9f8275fe2a8831d6f51"
   }
 }
