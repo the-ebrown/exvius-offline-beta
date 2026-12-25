@@ -486,6 +486,18 @@ def update_manifests(
     print(f"  Updated release/app.json, data/latest.json, and update/latest.json -> {app_url}")
 
 
+def patch_chains(work_dir: Path, cfg: dict) -> None:
+    """Optional chain rules: "chain_rules" in branding/config.json lists "same-unit", "spark", both, or [] for off."""
+    rules = cfg.get("chain_rules") or []
+    if unknown := set(rules) - {"same-unit", "spark"}:
+        sys.exit(f"Unknown chain_rules in branding/config.json: {', '.join(sorted(unknown))}")
+    if rules:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import patch_chain_rules  # noqa: E402  (see docs/chain-rules.md; stops the build if it can't apply)
+        patch_chain_rules.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so",
+                                same_unit="same-unit" in rules, spark="spark" in rules)
+
+
 def cmd_build(args: argparse.Namespace) -> Path:
     cfg = load_config()
     java_bin = find_tool("jdk/**/bin/java", "java")
@@ -542,6 +554,7 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_aspect_ratio(work_dir, aspect_ratio)
     custom_font = args.font if args.font is not None else cfg.get("font")
     patch_font(work_dir, custom_font)
+    patch_chains(work_dir, cfg)
     generate_icons(work_dir, cfg)
     apply_smali_overrides(work_dir)
     patch_friend_ex(work_dir)
