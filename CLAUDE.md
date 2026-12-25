@@ -212,6 +212,32 @@ Always run commands from the repository root (`/Users/ebrown/workspaces/exvius-o
    git push origin main
    ```
 
+### Workflow C: Moving to a New Elvlin Release (v0.2.14 and later)
+
+Our changes come in two kinds, and both have to be re-applied to each new release:
+
+| Kind | What | How it carries over |
+| :--- | :--- | :--- |
+| **APK patches** | Chain rules, Colosseum 250 points, Clash of Wills rules, Boost Skill HP ticks above 2.1B, friends EX+3, custom friends, single-launch updates, branding, aspect ratio, font | `build` applies all of them to whatever upstream APK it is given. Nothing is stored as a patched file. |
+| **Data packs** | Boost Skill bonus abilities, JP base-tier remaps, chain-family badges | Upstream packs replace whole tables, so `rebase_data.py` rebuilds ours on the new tables. |
+
+1. Fetch the release: `git fetch upstream`, then save its APK from `upstream/main:release/` or the GitHub release into `release/`.
+2. **Check every APK patch first.** This builds nothing and lists every patch that no longer applies:
+   ```bash
+   python3 scripts/build_release.py check --base-apk release/exvius-offline-v0.2.14-beta.apk
+   ```
+   If one fails, upstream changed that code. Re-derive that patch; never skip it silently. `chain_rules: []` in `branding/config.json` turns the chain rules off, e.g. if Elvlin ships his own.
+3. Merge `upstream/main`. In `data/latest.json` and `update/latest.json` keep all of upstream's packs *and* our `custom-*` packs, with our newest pack last.
+4. If the release has new content packs, download them plus the previous ones and rebuild our data pack:
+   ```bash
+   python3 scripts/rebase_data.py --packs exvius-content-r56.zip exvius-content-r57.zip exvius-content-r58.zip \
+     --new exvius-content-r58.zip --out mods/custom-rNN
+   ```
+   It ends with a list of any other files of ours that the release replaces. The three recipe-table files from `custom-r11` (`M9K0SJgR`) held the Daisy cover fix, which upstream has shipped itself since r53, so those can be left alone.
+5. Build with `--version-code` at least upstream's, test on the tablet, then follow Workflows A and B to publish.
+
+**Adding a new `libgame.so` patch:** write it as its own pattern-matched script that exits if it can't find its spot, then add it to `NATIVE_PATCHES` in `scripts/build_release.py`. `build` and `check` both use that list.
+
 ---
 
 ## 7. Published Custom Data Packs & Table Modding Notes
