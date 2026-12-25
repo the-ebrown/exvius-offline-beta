@@ -486,16 +486,77 @@ def update_manifests(
     print(f"  Updated release/app.json, data/latest.json, and update/latest.json -> {app_url}")
 
 
-def patch_chains(work_dir: Path, cfg: dict) -> None:
-    """Optional chain rules: "chain_rules" in branding/config.json lists "same-unit", "spark", both, or [] for off."""
+def patch_chain_rules_step(lib: Path, cfg: dict) -> None:
+    """"chain_rules" in branding/config.json lists "same-unit", "spark", both, or [] for off (docs/chain-rules.md)."""
     rules = cfg.get("chain_rules") or []
     if unknown := set(rules) - {"same-unit", "spark"}:
         sys.exit(f"Unknown chain_rules in branding/config.json: {', '.join(sorted(unknown))}")
     if rules:
-        sys.path.insert(0, str(ROOT / "scripts"))
-        import patch_chain_rules  # noqa: E402  (see docs/chain-rules.md; stops the build if it can't apply)
-        patch_chain_rules.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so",
-                                same_unit="same-unit" in rules, spark="spark" in rules)
+        import patch_chain_rules
+        patch_chain_rules.apply(lib, same_unit="same-unit" in rules, spark="spark" in rules)
+    else:
+        print("  Chain rules are off (chain_rules in branding/config.json)")
+
+
+def patch_clash_step(lib: Path, cfg: dict) -> None:
+    import patch_native_clash
+    patch_native_clash.apply(lib)
+
+
+def patch_colosseum_step(lib: Path, cfg: dict) -> None:
+    import patch_native_colosseum
+    patch_native_colosseum.apply(lib)
+
+
+# House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
+# without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
+NATIVE_PATCHES = [
+    ("Chain rules (same unit, spark)", patch_chain_rules_step),
+    ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
+    ("Colosseum 250 points per win", patch_colosseum_step),
+]
+
+
+def decode_apk(java_bin: str, apktool_jar: str, base_apk: Path, work_dir: Path) -> None:
+    subprocess.run([java_bin, "-Xmx4g", "-jar", apktool_jar, "d", "-f", "-p", str(TOOLS_DIR / "apktool-framework"),
+                    "-o", str(work_dir), str(base_apk)], check=True)
+
+
+def cmd_check(args: argparse.Namespace) -> None:
+    """Try every APK patch on an upstream release without building anything; report all that no longer apply."""
+    cfg = load_config()
+    base_apk = Path(args.base_apk).resolve() if args.base_apk else find_default_base_apk()
+    work_dir = ROOT / ".build" / "check_work"
+    print(f"=== Checking every Exvius Custom patch against {base_apk.name} ===")
+    decode_apk(find_tool("jdk/**/bin/java", "java"), find_tool("apktool.jar"), base_apk, work_dir)
+    lib = work_dir / "lib" / "arm64-v8a" / "libgame.so"
+    sys.path.insert(0, str(ROOT / "scripts"))
+    steps = [
+        ("Package name and app label", lambda: patch_manifest(work_dir / "AndroidManifest.xml", cfg)),
+        ("Version numbers", lambda: patch_apktool_yml(work_dir / "apktool.yml", 1, "check")),
+        ("Update address and app title", lambda: patch_smali(work_dir, cfg)),
+        ("Aspect ratio", lambda: patch_aspect_ratio(work_dir, cfg.get("aspect_ratio"))),
+        ("Font", lambda: patch_font(work_dir, args.font or cfg.get("font"))),
+        ("Icons", lambda: generate_icons(work_dir, cfg)),
+        ("Smali overrides", lambda: apply_smali_overrides(work_dir)),
+        ("Custom friends and single-launch updates", lambda: patch_friend_ex(work_dir)),
+        *((name, lambda step=step: step(lib, cfg)) for name, step in NATIVE_PATCHES),
+    ]
+    results = []
+    for name, step in steps:
+        try:
+            step()
+            results.append((name, None))
+        except (Exception, SystemExit) as e:  # keep going: one run should show everything that needs work
+            results.append((name, str(e) or type(e).__name__))
+    shutil.rmtree(work_dir, ignore_errors=True)
+    print("\nResult:")
+    for name, error in results:
+        print(f"  {'FAILED' if error else 'ok    '} {name}" + (f"\n         {error}" if error else ""))
+    failed = sum(1 for _, error in results if error)
+    if failed:
+        sys.exit(f"\n{failed} of {len(results)} patches need work before building on {base_apk.name}.")
+    print(f"\nAll {len(results)} patches apply to {base_apk.name}.")
 
 
 def cmd_build(args: argparse.Namespace) -> Path:
@@ -529,22 +590,7 @@ def cmd_build(args: argparse.Namespace) -> Path:
     print(f"  Version     : {version} (versionName={version_name}, versionCode={version_code})")
 
     print("\n[1/5] Decoding base APK with Apktool...")
-    subprocess.run(
-        [
-            java_bin,
-            "-Xmx4g",
-            "-jar",
-            apktool_jar,
-            "d",
-            "-f",
-            "-p",
-            str(frame_dir),
-            "-o",
-            str(work_dir),
-            str(base_apk),
-        ],
-        check=True,
-    )
+    decode_apk(java_bin, apktool_jar, base_apk, work_dir)
 
     print("\n[2/5] Applying branding, package ID, URL rules, and custom icons...")
     patch_manifest(work_dir / "AndroidManifest.xml", cfg)
@@ -554,15 +600,12 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_aspect_ratio(work_dir, aspect_ratio)
     custom_font = args.font if args.font is not None else cfg.get("font")
     patch_font(work_dir, custom_font)
-    patch_chains(work_dir, cfg)
     generate_icons(work_dir, cfg)
     apply_smali_overrides(work_dir)
     patch_friend_ex(work_dir)
     sys.path.insert(0, str(ROOT / "scripts"))
-    import patch_native_clash  # noqa: E402  (Clash of Wills client/server patches; stops the build if one can't apply)
-    patch_native_clash.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so")
-    import patch_native_colosseum  # noqa: E402  (Colosseum 250 pts/win payout; 5 orbs per stage)
-    patch_native_colosseum.apply(work_dir / "lib" / "arm64-v8a" / "libgame.so")
+    for _, step in NATIVE_PATCHES:
+        step(work_dir / "lib" / "arm64-v8a" / "libgame.so", cfg)
 
     print("\n[3/5] Rebuilding APK with Apktool + aapt2...")
     if unsigned_apk.exists():
@@ -757,6 +800,10 @@ def main() -> None:
     p_build.add_argument("--font", help="Path to a .ttf/.otf font to bundle for Cocos2dxBitmap system labels (e.g. branding/HelveticaNeue.ttf)")
     p_build.add_argument("--no-manifest-update", action="store_true", help="Do not update latest.json / app.json")
 
+    p_check = sub.add_parser("check", help="Try every patch on a new upstream APK without building")
+    p_check.add_argument("--base-apk", help="Path to upstream APK (defaults to latest in release/)")
+    p_check.add_argument("--font", help="Also check the font patch with this .ttf/.otf file")
+
     p_inst = sub.add_parser("install", help="Install the built APK onto a connected device via adb")
     p_inst.add_argument("--apk", help="Specific APK path (defaults to newest in dist/)")
 
@@ -776,6 +823,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "build":
         cmd_build(args)
+    elif args.cmd == "check":
+        cmd_check(args)
     elif args.cmd == "install":
         cmd_install(args)
     elif args.cmd == "pack":
