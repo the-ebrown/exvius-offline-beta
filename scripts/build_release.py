@@ -272,7 +272,12 @@ def generate_icons(work_dir: Path, cfg: dict) -> None:
 
 
 def patch_aspect_ratio(work_dir: Path, aspect_ratio: str | None) -> None:
-    """Optionally pillarbox Cocos2dxActivity's mFrameLayout to a portrait aspect ratio (e.g. '9:18')."""
+    """Optionally pillarbox Cocos2dxActivity's mFrameLayout to a portrait aspect ratio (e.g. '9:18').
+
+    Uses the full screen height (getRealMetrics), because the game draws full screen. getResources() leaves out the
+    taskbar: on a 1200x1920 tablet that gave 1039 px instead of 1080, a screen slightly taller than 9:16. The game
+    then moved the Depart button down but not its Energy Cost text, so they overlapped.
+    """
     if not aspect_ratio or aspect_ratio.lower() in ("full", "none", "off"):
         return
     if ":" not in aspect_ratio:
@@ -299,10 +304,13 @@ def patch_aspect_ratio(work_dir: Path, aspect_ratio: str | None) -> None:
         sys.exit("Could not locate setContentView(mFrameLayout) pattern in Cocos2dxActivity.smali.")
 
     patched = (
-        "    invoke-virtual {p0}, Landroid/app/Activity;->getResources()Landroid/content/res/Resources;\n\n"
-        "    move-result-object v2\n\n"
-        "    invoke-virtual {v2}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;\n\n"
-        "    move-result-object v2\n\n"
+        "    invoke-virtual {p0}, Landroid/app/Activity;->getWindowManager()Landroid/view/WindowManager;\n\n"
+        "    move-result-object v3\n\n"
+        "    invoke-interface {v3}, Landroid/view/WindowManager;->getDefaultDisplay()Landroid/view/Display;\n\n"
+        "    move-result-object v3\n\n"
+        "    new-instance v2, Landroid/util/DisplayMetrics;\n\n"
+        "    invoke-direct {v2}, Landroid/util/DisplayMetrics;-><init>()V\n\n"
+        "    invoke-virtual {v3, v2}, Landroid/view/Display;->getRealMetrics(Landroid/util/DisplayMetrics;)V\n\n"
         "    iget v3, v2, Landroid/util/DisplayMetrics;->widthPixels:I\n\n"
         "    iget v4, v2, Landroid/util/DisplayMetrics;->heightPixels:I\n\n"
         "    invoke-static {v3, v4}, Ljava/lang/Math;->min(II)I\n\n"
