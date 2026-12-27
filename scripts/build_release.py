@@ -516,12 +516,18 @@ def patch_colosseum_step(lib: Path, cfg: dict) -> None:
     patch_native_colosseum.apply(lib)
 
 
+def patch_exvius_points_step(lib: Path, cfg: dict) -> None:
+    import patch_native_exvius_points
+    patch_native_exvius_points.apply(lib)
+
+
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
 NATIVE_PATCHES = [
     ("Chain rules (same unit, spark)", patch_chain_rules_step),
     ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
     ("Colosseum 250 points per win", patch_colosseum_step),
+    ("EXVIUS Points rewards repeat every 300", patch_exvius_points_step),
 ]
 
 
