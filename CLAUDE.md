@@ -251,3 +251,13 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
   - **Every new ability ID added to `F_ABILITY_MST` MUST also have a matching row in `F_ABILITY_EXPLAIN_MST` (`Ver404_7FGj2bCh.dat`)**, or tapping the unit on the Unit screen segfaults.
   - **`native/localized_texts/en/mst_text.bin`** (`EXVTXT01` magic, FNV-1a 64-bit open-addressing linear-probing hash table) caches all 143 localized text files and stores each `.dat` file's byte length; update it whenever adding new text keys so `libgame.so` loads them directly via mmap.
   - **`F_SUBLIMATION_RECIPE_MST`** (`Ver276_M9K0SJgR.dat`) requires a matching binary index **`native/mst/M9K0SJgR.i`** (primary `(recipe_id, offset, len)` + secondary `(j1z0Nxo9, hxu12ZFS) -> recipe_ids`).
+
+---
+
+## 8. House Rules Posts (Notices > Important)
+
+- **Every new custom change gets a post.** Posts are `house_rules/*.html` (plain words, a summary line, then tables and bullets). Also add a line to `01-overview.html`.
+- The first line of a post holds its `id` (909501-909599), `switch_index` (1951 and up), title, tag and UTC date. **Never reuse an id or switch index**: saves remember which posts were read.
+- `scripts/build_notices.py` adds them to Elvlin's posts and writes `static/client/custom-rules.apk` (which also holds the custom friends). It is data only, no app build. `rebase_data.py` runs it for each new Elvlin release; without that, our copy would hide his newer posts.
+- The game shows the `important` list in the Important tab and `entries` in Change Log. The Events, Summons and Campaigns tabs are tab types the offline server never uses; posts there would need a change in `libgame.so`.
+- Gear bonuses: `scripts/patch_gear_bonuses.py`, with the matching table in `house_rules/02-gear.html`.

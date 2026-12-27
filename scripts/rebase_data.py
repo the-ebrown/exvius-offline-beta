@@ -3,7 +3,7 @@
 
 Upstream packs replace whole files, so a new one that ships a table we patch drops our changes until our pack is
 rebuilt on it. This runs, in order: patch_jp_base_tiers, patch_chain_families, patch_boost_skills (the Boost
-Skill bonus abilities) and patch_gear_bonuses. It then lists every other file that both the new release and an earlier custom pack
+Skill bonus abilities), patch_gear_bonuses and build_notices (our posts and friends). It then lists every other file that both the new release and an earlier custom pack
 ship, because those need a look by hand.
 
   --packs   upstream packs, oldest first: the previous content packs, then the new ones (the newest copy of
@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ABILITY = "static/mst_decoded/F_ABILITY_MST.ndjson"
 CHAINS = ("native/mst/Ver298_wBnzcySj.dat", "static/mst_decoded/F_CHAIN_FAMILY_DETAIL_MST.ndjson")
+OVERLAY = "static/client/custom-rules.apk"
 NEEDED = [
     ABILITY,
     "static/mst_decoded/F_ABILITY_EXPLAIN_MST.ndjson",
@@ -58,6 +59,17 @@ def main() -> None:
     if args.out.exists():
         sys.exit(f"{args.out} already exists; choose a new folder.")
 
+    published = [p["id"] for p in json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["packs"]]
+    customs = args.custom or [ROOT / "dist" / f"exvius-{i}.zip" for i in published if i.startswith("custom-")]
+    if absent := [p.name for p in customs if not p.is_file()]:
+        sys.exit("Can't compare with our earlier packs, missing: " + ", ".join(absent))
+    owners = {}
+    for pack in customs:
+        with zipfile.ZipFile(pack) as z:
+            owners.update((name, pack) for name in z.namelist() if not name.endswith("/"))
+    if OVERLAY not in owners:
+        sys.exit(f"None of our earlier packs has {OVERLAY}")
+
     where = {}
     for pack in args.packs:
         with zipfile.ZipFile(pack) as z:
@@ -84,17 +96,10 @@ def main() -> None:
             shutil.copyfile(chains / name, out / name)
         run("patch_gear_bonuses.py", "--base", out, "--in-place")
         shutil.copytree(out, args.out)
+    run("build_notices.py", "--overlay", owners[OVERLAY], "--game-assets", *args.packs, "--out", args.out)
     done = {p.relative_to(args.out).as_posix() for p in args.out.rglob("*") if p.is_file()}
     print(f"\nBuilt {args.out} ({len(done)} files)")
 
-    published = [p["id"] for p in json.loads((ROOT / "data" / "latest.json").read_text(encoding="utf-8"))["packs"]]
-    customs = args.custom or [ROOT / "dist" / f"exvius-{i}.zip" for i in published if i.startswith("custom-")]
-    if absent := [p.name for p in customs if not p.is_file()]:
-        sys.exit("Can't compare with our earlier packs, missing: " + ", ".join(absent))
-    owners = {}
-    for pack in customs:
-        with zipfile.ZipFile(pack) as z:
-            owners.update((name, pack.name) for name in z.namelist() if not name.endswith("/"))
     clashes = set()
     for pack in args.new:
         with zipfile.ZipFile(pack) as z:
@@ -102,7 +107,7 @@ def main() -> None:
     if clashes:
         print("\nLook at these by hand: the new release replaces them, and this script doesn't rebuild them:")
         for name in sorted(clashes):
-            print(f"  {name}  (ours: {owners[name]})")
+            print(f"  {name}  (ours: {owners[name].name})")
     elif args.new:
         print("The new release replaces no other file of ours.")
 

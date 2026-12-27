@@ -38,6 +38,31 @@ KAIN = ["810002507", "810002517"]    # Noble Dragoon Kain, both forms
 AURON = ["892000014", "892000015"]   # Auron who Guides the Story, both forms
 TERRA = ["891000024"]          # Esper's Hidden Power Terra
 ZIDANE = ["810002907"]         # Thief Seeking Home Zidane
+VANHARMA = ["810000807", "810000817"]  # Dark Fortress Vanharma, both forms
+RAEGEN = ["810004407", "810000207", "810000217"]  # Hero of Paladia Raegen; Raegen -Ultimate Summon-, both forms
+CECIL = ["810002407"]          # Moon-Guided Paladin Cecil
+GOLBEZ = ["810002307"]         # Dark Sorcerer Golbez
+DAISY = ["810004607"]          # A Shield to Protect Friends Daisy
+ROCA = ["810004507"]           # Rising Star of Hope Roca
+NOCTIS = ["891000054"]         # Chosen Future King Noctis
+ARDYN = ["891000050", "891000051", "892000028"]  # Ardyn (FFXV), both forms; Ardyn the King's Avenger
+LUNAFREYA = ["892000030", "892000031"]  # Chosen King's Guide Lunafreya, both forms
+CELES = ["892000000", "892000001"]      # Traitor to the Empire Celes, both forms
+SHADOW = ["892000004", "892000005"]     # Nameless Shadow, both forms
+KEFKA = ["891000026", "891000027"]      # Kefka (FFVI), both forms
+RIKKU = ["892000010", "892000011"]      # Item Master Rikku, both forms
+BRASKA = ["891000038", "891000039"]     # Braska's Final Aeon (FFX), both forms
+XENOGEARS = ["810002707", "810002807", "820990607"]  # Elite Swordsman Citan, Power Beyond God Fei, Miang
+FF9 = ["810003007", "810003207", "810003107", "810003117"]  # Innocent Black Mage Vivi, Noble Princess Garnet, Necron
+FF10 = AURON + TIDUS + RIKKU + BRASKA
+FF7 = SEPHIROTH + CLOUD + [
+    "891000034",               # Star Traveller Tifa
+    "810001807",               # Final Cetra Aerith
+    "810001907",               # Atoning Gunslinger Vincent
+    "891000030", "891000031",  # Secret Destiny Shinobi Yuffie, both forms
+    "892000040", "892000041",  # Red XIII, Descendant of the Proud Tribe, both forms
+    "810001707",               # Cloud & Zack
+]
 
 # ability ID: (gear, a unit it already lists, units to add)
 BONUSES = {
@@ -80,6 +105,55 @@ BONUSES = {
     "240421": ("Thief's Vest (FFIX), +500 ATK", "209000103", ZIDANE),
     "243651": ("Vaan's Clothes (FFXII), +500 ATK", "212000103", ["891000042"]),  # Youth Longing for the Skies Vaan
     "242544": ("Dorgann's Blade (FFV), +500 ATK", "205000103", ["810004107"]),  # Journey Seeker Bartz
+    # Crafted signature gear
+    "244641": ("Voidmage Rod, +1000 MAG", "100042707", ROCA),
+    "243829": ("Mythgraven Blade (FFIV), +1500 HP, +500 SPR", "204000103", CECIL),
+    "243830": ("Mythgraven Blade (FFIV), +3000 HP, +1000 SPR", "204000103", CECIL),
+    "243800": ("Zornrustung, +500 ATK", "100040107", VANHARMA),
+    "244442": ("Zornrustung, +750 ATK", "100040107", VANHARMA),
+    "243811": ("Unbending Shroud, +50% equipment ATK with one two-handed weapon", "100040107", VANHARMA),
+    "233572": ("Knight Rider's Blade+, +50% stats from Odin", "100027705", RAEGEN),
+    "244644": ("Knight Rider's Blade++, +500 ATK, +100% stats from Odin", "100027705", RAEGEN),
+    "244388": ("Raegen's Cloak, +500 ATK", "100010005", RAEGEN),
+    "244465": ("Hladgudr, +500 ATK", "100041907", ["810005007", "810000307"]),  # Legend of Origin, Ultimate Summon
+    "244607": ("Lightning's Clothes, +500 ATK", "213001407", ["891000048"]),  # Lightning - Defiers of Fate
+    "244479": ("N-Kai Armlet (FFIX), +500 ATK", "209003407", ZIDANE),
+    "244884": ("True Ulric's Kukri, +500 ATK", "215003107", NOCTIS),
+    "242202": ("Yuna's Necklace (FFX), +500 ATK/SPR", "210000205", TIDUS),
+    "241348": ("Guard Stick (FFVII REMAKE), +50% MAG/SPR", "207000405", ["810001807"]),  # Final Cetra Aerith
+    "241807": ("Daisy's Armguard, +25% equipment DEF", "100028305", DAISY),
+    "241808": ("Daisy's Armguard, +50% equipment DEF", "100028305", DAISY),
+    "243825": ("Golbez's Armor (FFIV) - Spirit, its skill", "204001705", GOLBEZ),
+    "243826": ("Golbez's Armor (FFIV) - Curse, its skill", "204001705", GOLBEZ),
+    # Gear the whole cast of a game shares. The FFXV gear has the same bonus twice, for two groups of units: each
+    # unit goes in one group only, or it would get the bonus double.
+    "240080": ("Ultima Blade (FFXV), +150 ATK", "215000105", NOCTIS + ARDYN),
+    "240081": ("Ultima Blade (FFXV), +350 ATK", "215000105", NOCTIS + ARDYN),
+    "240218": ("Scepter of the Pious (FFXV), +500 MAG", "215000105", NOCTIS + ARDYN + LUNAFREYA),
+    "240219": ("Scepter of the Pious (FFXV), +750 MAG", "215000105", NOCTIS + ARDYN + LUNAFREYA),
+    "240083": ("Battle-worn Fatigues (FFXV), 25%, group 1", "215000105", NOCTIS + LUNAFREYA),
+    "915139": ("Battle-worn Fatigues (FFXV), 25%, group 2", "215000805", ARDYN),
+    "240084": ("Battle-worn Fatigues (FFXV), 50%, group 1", "215000105", NOCTIS + LUNAFREYA),
+    "915140": ("Battle-worn Fatigues (FFXV), 50%, group 2", "215000805", ARDYN),
+    "240085": ("Wyvern Lance (FFXV), group 1", "215000105", NOCTIS + LUNAFREYA),
+    "915141": ("Wyvern Lance (FFXV), group 2", "215000805", ARDYN),
+    "240216": ("Hero's Shield (FFXV), +40% ATK, group 1", "215000105", NOCTIS),
+    "242301": ("Auron's Jug (FFX), +500 ATK, +50% LB damage", "210000105", FF10),
+    "242209": ("Barrier Bracer (FFX), +50% against fairies", "210000105", FF10),
+    "242306": ("Jecht's Gauntlet (FFX), +50% against machines", "210000105", FF10),
+    "242672": ("Manly Mantle (Xenogears), +500 ATK", "331001007", XENOGEARS),
+    "241549": ("Ninja Gear (FFVI), +25% equipment ATK/SPR", "206001502", TERRA + CELES + SHADOW + KEFKA),
+    "241541": ("Mutsunokami (FFVI), +75% LB damage", "206001502", SHADOW),
+    "241547": ("Thunder Shield (FFVI), +500 HP, +125 SPR", "206001502", TERRA + CELES),
+    "241548": ("Hyper Wrist (FFVI), +50% against birds", "206001502", TERRA + CELES + SHADOW + KEFKA),
+    "240436": ("Magician Robe (FFIX), +30% MAG with a rod", "209000203", FF9),
+    "240432": ("Battle Boots (FFIX), +15% against humans", "209000203", ZIDANE + FF9),
+    "240433": ("Battle Boots (FFIX), +30% against humans", "209000203", ZIDANE + FF9),
+    "241187": ("Supernatural Wristguard (FFVII REMAKE), +50% physical", "207000105", FF7),
+    "241188": ("Mythril Armlet (FFVII REMAKE), +50% magic", "207000105", FF7),
+    "242453": ("Elmont Medal of Honor, +50% against beasts", "100035907", TAIVAS),
+    "241811": ("Of Swords and Shields Script, +50% physical", "100035107", DAISY + ROCA),
+    "241812": ("Artist's Headdress, +50% magic", "100035107", DAISY + ROCA),
 }
 
 

@@ -1,0 +1,10 @@
+.hr table{width:100%;border-collapse:collapse;margin:0 0 16px;background:#0f2a4d;font-size:14px}
+.hr th,.hr td{padding:8px 9px;border:1px solid #2b598a;text-align:left;vertical-align:top;line-height:1.4}
+.hr th{background:#194875;color:#ffe398;font-size:13px}
+.hr tr:nth-child(even) td{background:#0b2242}
+.hr td small{display:block;margin-top:2px;color:#a9e9cb;font-size:12px}
+.hr td.n,.hr th.n{text-align:center;white-space:nowrap}
+.hr .sum{margin:0 0 14px;padding:11px 13px;border-left:4px solid #ffe398;background:#15385b;border-radius:0 6px 6px 0}
+.hr .was{color:#ffb4a2}.hr .now{color:#a9e9cb;font-weight:bold}
+.hr .foot{margin-top:18px;padding-top:8px;border-top:1px solid #2b598a;color:#9fb6d3;font-size:12px}
+.hr table.g th{width:50%}
