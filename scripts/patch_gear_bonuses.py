@@ -15,10 +15,31 @@ from pathlib import Path
 
 ABILITY = ("native/mst/Ver669_TK61DudV.dat", "static/mst_decoded/F_ABILITY_MST.ndjson")
 
+# Lasswell versions released after the game last updated True Purple Lightning's list. Solo Lasswells only: the
+# game keeps pairs (Lasswell & Raegen, Rain & Lasswell) off these lists.
+LASSWELLS = [
+    "100000227",               # Lasswell (Neo Vision form of the original unit)
+    "100040807", "100040817",  # Lasswell -Dark Lineage-
+    "100043107", "100043117",  # Lasswell -Esper of Destruction-
+    "100044907", "100044917",  # Azure Knight Lasswell
+    "401000305",               # Dracu Lasswell
+    "891000002",               # Lasswell -Revenge of the Lost Nation-
+    "810003807",               # Azure Blade of Oath Lasswell
+    "810004307",               # Destined Bloodline Lasswell
+]
+TAIVAS = ["810004807"]         # Origin of Awakening Taivas
+
 # ability ID: (gear, a unit it already lists, units to add)
 BONUSES = {
     "1800006536": ("True Gemini Lamina, +500 ATK", "810000307", ["810005007"]),  # Legend of Origin Snovlinka
     "1800006543": ("Gladiator Nobilis, +500 ATK", "810000507", ["810004907"]),  # Blades of Revolution Rhus
+    "240853": ("True Purple Lightning, +375 ATK/MAG, LB and chain cap", "100000202", LASSWELLS),
+    "240851": ("True Purple Lightning, +750 ATK/MAG, LB and chain cap", "100000202", LASSWELLS),
+    "244348": ("Squall's Clothes, +500 ATK", "208000105", ["810001007"]),  # SeeD Elite Squall
+    "242454": ("Taivas's Cloak, +250 ATK", "100035907", TAIVAS),
+    "242455": ("Taivas's Cloak, +500 ATK", "100035907", TAIVAS),
+    "245548": ("Red Hanski (Royal Honor - Gauntlet), +500 ATK", "100045007", TAIVAS),
+    "241341": ("Sephiroth's Longcoat (FFVII REMAKE), +500 ATK", "207001005", ["810002007"]),  # Onyx Wings Sephiroth
 }
 
 

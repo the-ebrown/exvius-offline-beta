@@ -446,15 +446,15 @@
       "sha256": "2a100fa76ed113d8ceb10fc57128a1addd82998f2ed786bd4359577bcb4131c0"
     },
     {
-      "id": "custom-r18",
-      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r18/exvius-custom-r18.zip",
-      "size": 5268990,
-      "unpackedSize": 75836440,
-      "sha256": "a88346299fd9513ba4b50e657c26521fb914ab7ca88802126d520e26e446d0cc"
+      "id": "custom-r19",
+      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r19/exvius-custom-r19.zip",
+      "size": 5269154,
+      "unpackedSize": 75836980,
+      "sha256": "d815a96bca3275e82d62db4e8d567b62b51ec8b1b7874ec6b061c283c4813431"
     }
   ],
-  "downloadBytes": 25899832848,
-  "installedBytes": 32594389154,
+  "downloadBytes": 25899833012,
+  "installedBytes": 32594389694,
   "files": 15642,
   "app": {
     "version": "0.2.13-custom.5",
