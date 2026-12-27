@@ -448,13 +448,13 @@
     {
       "id": "custom-r19",
       "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r19/exvius-custom-r19.zip",
-      "size": 5269154,
-      "unpackedSize": 75836980,
-      "sha256": "d815a96bca3275e82d62db4e8d567b62b51ec8b1b7874ec6b061c283c4813431"
+      "size": 5269426,
+      "unpackedSize": 75837720,
+      "sha256": "f7575a43b1ae36067ebb35dae67f5c2588a25fe4d86336e95ed878ec4bbb3090"
     }
   ],
-  "downloadBytes": 25899833012,
-  "installedBytes": 32594389694,
+  "downloadBytes": 25899833284,
+  "installedBytes": 32594390434,
   "files": 15642,
   "app": {
     "version": "0.2.13-custom.5",
