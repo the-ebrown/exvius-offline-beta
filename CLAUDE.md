@@ -254,10 +254,11 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
 
 ---
 
-## 8. House Rules Posts (Notices > Important)
+## 8. House Rules Posts (Notices)
 
-- **Every new custom change gets a post.** Posts are `house_rules/*.html` (plain words, a summary line, then tables and bullets). Also add a line to `01-overview.html`.
-- The first line of a post holds its `id` (909501-909599), `switch_index` (1951 and up), title, tag and UTC date. **Never reuse an id or switch index**: saves remember which posts were read.
+- **Every new custom change gets a post.** Posts are `house_rules/*.html` (plain words, a summary line, then tables and bullets). Also add a row to `01-overview.html` with the post's exact title and its tab; `build_notices.py` stops if they don't match.
+- The first line of a post holds its `id` (909501-909599), `switch_index` (1951 and up), title, tag, `tab` (Events, Summons, Campaigns or Important) and UTC date. **Never reuse an id or switch index**: saves remember which posts were read.
 - `scripts/build_notices.py` adds them to Elvlin's posts and writes `static/client/custom-rules.apk` (which also holds the custom friends). It is data only, no app build. `rebase_data.py` runs it for each new Elvlin release; without that, our copy would hide his newer posts.
-- The game shows the `important` list in the Important tab and `entries` in Change Log. The Events, Summons and Campaigns tabs are tab types the offline server never uses; posts there would need a change in `libgame.so`.
+- Elvlin's server only fills Change Log and Important. `scripts/patch_native_notice_tabs.py` (part of every build) lets a post name any tab; on an app without it, posts for the other tabs show in Change Log. Release the posts together with an app that has it.
+- `patch_web_pages` in `build_release.py` keeps post pages inside the centered 9:16 frame.
 - Gear bonuses: `scripts/patch_gear_bonuses.py`, with the matching table in `house_rules/02-gear.html`.

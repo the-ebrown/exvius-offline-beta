@@ -338,8 +338,31 @@ def patch_aspect_ratio(work_dir: Path, aspect_ratio: str | None) -> None:
         "    :cond_exvius_full\n"
         + needle
     )
-    act_path.write_text(text.replace(needle, patched, 1), encoding="utf-8")
+    field = ".field protected mFrameLayout:"
+    if text.count(field) != 1:
+        sys.exit("Could not locate the mFrameLayout field in Cocos2dxActivity.smali.")
+    act_path.write_text(text.replace(needle, patched, 1).replace(field, ".field public mFrameLayout:"), encoding="utf-8")
+    patch_web_pages(work_dir)
     print(f"  Applied centered portrait viewport aspect ratio: {aspect_ratio} (ratio={ratio:.4f})")
+
+
+def patch_web_pages(work_dir: Path) -> None:
+    """Put the game's web pages (Notices posts) inside the centered frame.
+
+    They are placed with the game's own coordinates but were added to the full screen, so the side bars shifted them left.
+    """
+    needle = ("    const v3, 0x1020002\n\n"
+              "    invoke-virtual {v0, v3}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;\n\n"
+              "    move-result-object v0\n\n"
+              "    check-cast v0, Landroid/widget/FrameLayout;\n")
+    hits = [p for p in work_dir.glob("smali*/com/square_enix/android_googleplay/FFBEWW/webview/LapisWebView$*.smali")
+            if needle in p.read_text(encoding="utf-8")]
+    if len(hits) != 1:
+        sys.exit(f"Expected 1 place that adds the game's web pages to the screen, found {len(hits)}.")
+    hits[0].write_text(hits[0].read_text(encoding="utf-8").replace(
+        needle, "    iget-object v0, v0, Lorg/cocos2dx/lib/Cocos2dxActivity;->mFrameLayout:Lorg/cocos2dx/lib/ResizeLayout;\n",
+        1), encoding="utf-8")
+    print("  Web pages now open inside the centered viewport")
 
 
 def patch_font(work_dir: Path, font_path: str | None) -> None:
@@ -521,6 +544,11 @@ def patch_exvius_points_step(lib: Path, cfg: dict) -> None:
     patch_native_exvius_points.apply(lib)
 
 
+def patch_notice_tabs_step(lib: Path, cfg: dict) -> None:
+    import patch_native_notice_tabs
+    patch_native_notice_tabs.apply(lib)
+
+
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
 NATIVE_PATCHES = [
@@ -528,6 +556,7 @@ NATIVE_PATCHES = [
     ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
     ("Colosseum 250 points per win", patch_colosseum_step),
     ("EXVIUS Points rewards repeat every 300", patch_exvius_points_step),
+    ("Notices posts in every tab", patch_notice_tabs_step),
 ]
 
 

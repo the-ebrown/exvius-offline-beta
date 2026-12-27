@@ -8,3 +8,5 @@
 .hr .was{color:#ffb4a2}.hr .now{color:#a9e9cb;font-weight:bold}
 .hr .foot{margin-top:18px;padding-top:8px;border-top:1px solid #2b598a;color:#9fb6d3;font-size:12px}
 .hr table.g th{width:50%}
+.hr .tab{display:inline-block;min-width:78px;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px 6px 0 0;color:#fff;font-weight:bold;font-size:13px;text-align:center}
+.hr .events{background:#4f7d12}.hr .summons{background:#8a7413}.hr .campaigns{background:#99560f}.hr .important{background:#a3222c}

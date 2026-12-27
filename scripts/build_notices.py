@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put our house rules posts in the game's Notices screen (Important tab), without an app rebuild.
+"""Put our house rules posts in the game's Notices screen, without an app rebuild.
 
 The game reads assets/rules/content/changelog.json from Elvlin's game-assets.apk; files in our custom-rules.apk
 overlay replace it. This writes that overlay with Elvlin's posts plus ours (house_rules/*.html), and the custom friends.
@@ -10,10 +10,13 @@ overlay replace it. This writes that overlay with Elvlin's posts plus ours (hous
   --game-assets  Elvlin's newest game-assets.apk, or his data packs, oldest first (the newest copy is used). Without
                  it, or if no pack has one, Elvlin's posts and friends come from --overlay.
 
-Each post starts with a comment holding its id, title, tag, date (UTC) and switch_index; ids and switch indexes must
-never be reused, since saves remember which posts were read. Only two tabs can be used this way: Change Log and Important.
+Each post starts with a comment holding its id, title, tag, tab, date (UTC) and switch_index; ids and switch indexes must
+never be reused, since saves remember which posts were read. Events, Summons and Campaigns need an app built with
+scripts/patch_native_notice_tabs.py (older apps show those posts in Change Log). The overview must list every other post
+with its tab.
 """
 import argparse
+import html
 import io
 import json
 import re
@@ -25,6 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS = ROOT / "house_rules"
 NOTICES, FRIENDS = "assets/rules/content/changelog.json", "assets/rules/friends.json"
 OVERLAY, ASSETS = "static/client/custom-rules.apk", "static/client/game-assets.apk"
+# Names the patched app understands: 9 letters, the last one is the tab number
+TABS = {"Events": "events--1", "Summons": "summons-2", "Campaigns": "campaign3", "Important": "important"}
+OVERVIEW = "909501"
 OUR_IDS = range(909501, 909600)
 OUR_FRIENDS = range(900000201, 900000300)
 
@@ -56,10 +62,16 @@ def read_posts() -> list:
         post = json.loads(head)
         if int(post["id"]) not in OUR_IDS:
             raise SystemExit(f"{path.name}: id must be in {OUR_IDS}")
-        posts.append({"id": post["id"], "tag": post["tag"], "channel": "important", "tab": "important",
+        posts.append({"id": post["id"], "tag": post["tag"], "channel": "important", "tab": TABS[post["tab"]],
                       "title": post["title"], "date": post["date"], "short_date": post["date"][:10],
                       "year": post["date"][:4], "switch_index": post["switch_index"],
                       "body_html": f'{style}<div class="hr">\n{body.strip()}\n</div>'})
+    names = {name: tab for tab, name in TABS.items()}
+    overview = next(p for p in posts if p["id"] == OVERVIEW)["body_html"]
+    listed = re.findall(r'<tr><td><strong>(.*?)</strong>.*?<span class="tab \w+">(\w+)</span></td></tr>', overview)
+    expected = [(html.escape(p["title"], quote=False), names[p["tab"]]) for p in posts if p["id"] != OVERVIEW]
+    if sorted(listed) != sorted(expected):
+        raise SystemExit(f"the overview must list each post and its tab; differs: {sorted(set(listed) ^ set(expected))}")
     for key in ("id", "switch_index"):
         if len({p[key] for p in posts}) != len(posts):
             raise SystemExit(f"two posts share the same {key}")
