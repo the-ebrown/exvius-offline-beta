@@ -2,8 +2,8 @@
 """Rebuild the custom data pack on top of a new upstream data release, in one step.
 
 Upstream packs replace whole files, so a new one that ships a table we patch drops our changes until our pack is
-rebuilt on it. This runs, in order: patch_jp_base_tiers, patch_chain_families and patch_boost_skills (the Boost
-Skill bonus abilities). It then lists every other file that both the new release and an earlier custom pack
+rebuilt on it. This runs, in order: patch_jp_base_tiers, patch_chain_families, patch_boost_skills (the Boost
+Skill bonus abilities) and patch_gear_bonuses. It then lists every other file that both the new release and an earlier custom pack
 ship, because those need a look by hand.
 
   --packs   upstream packs, oldest first: the previous content packs, then the new ones (the newest copy of
@@ -82,6 +82,7 @@ def main() -> None:
         for name in CHAINS:
             (out / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(chains / name, out / name)
+        run("patch_gear_bonuses.py", "--base", out, "--in-place")
         shutil.copytree(out, args.out)
     done = {p.relative_to(args.out).as_posix() for p in args.out.rglob("*") if p.is_file()}
     print(f"\nBuilt {args.out} ({len(done)} files)")
