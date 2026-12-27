@@ -12,7 +12,7 @@ overlay replace it. This writes that overlay with Elvlin's posts plus ours (hous
 
 Each post starts with a comment holding its id, title, tag, tab, date (UTC) and switch_index; ids and switch indexes must
 never be reused, since saves remember which posts were read. Events, Summons and Campaigns need an app built with
-scripts/patch_native_notice_tabs.py (older apps show those posts in Change Log). The overview must list every other post
+scripts/patch_native_notice_tabs.py (older apps show those posts in Important). The overview must list every other post
 with its tab.
 """
 import argparse
@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS = ROOT / "house_rules"
 NOTICES, FRIENDS = "assets/rules/content/changelog.json", "assets/rules/friends.json"
 OVERLAY, ASSETS = "static/client/custom-rules.apk", "static/client/game-assets.apk"
-# Names the patched app understands: 9 letters, the last one is the tab number
-TABS = {"Events": "events--1", "Summons": "summons-2", "Campaigns": "campaign3", "Important": "important"}
+# Names the patched app understands: 9 letters, the last one is the number patch_native_notice_tabs.py expects
+TABS = {"Events": "events--5", "Summons": "summons-2", "Campaigns": "campaign3", "Important": "important"}
 OVERVIEW = "909501"
 OUR_IDS = range(909501, 909600)
 OUR_FRIENDS = range(900000201, 900000300)
@@ -111,11 +111,13 @@ def main() -> None:
 
     notices, posts = base[NOTICES], read_posts()
     theirs = [n for n in notices["important"] if int(n["id"]) not in OUR_IDS]
-    others = theirs + notices["entries"]
+    entries = [n for n in notices["entries"] if int(n["id"]) not in OUR_IDS]
+    others = theirs + entries
     for key in ("id", "switch_index"):
         if taken := {p[key] for p in posts} & {n[key] for n in others}:
             raise SystemExit(f"Elvlin now uses our {key} {sorted(taken)}")
-    notices["important"] = posts + theirs
+    # All of ours go in "important", also those for other tabs: the game shows everything in "entries" in Change Log
+    notices["important"], notices["entries"] = posts + theirs, entries
     friends = [f for f in base[FRIENDS]["friends"] if int(f["friend_id"]) not in OUR_FRIENDS]
     friends += [f for f in ours[FRIENDS]["friends"] if int(f["friend_id"]) in OUR_FRIENDS]
 
