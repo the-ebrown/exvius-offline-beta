@@ -3,8 +3,8 @@
 
 The offline server shows an event's ranking but never pays ranking rewards. This adds the rewards of the top rank to the
 end of the event's points list, one item each, so they are earned by score. The rewards come from the game's own ranking
-table. It also completes the points list of Dark Visions Abyss 7, of which only the unit's own rewards were left. No
-app change is needed. The rewards page only knows item names and shows
+table. It also completes the points list of Dark Visions Abyss 7, of which only the unit's own rewards were left, and
+adds unit fragments to the Dark Visions rounds that give a unit (house rule). No app change is needed. The rewards page only knows item names and shows
 "Item 903045600" for the rest, so the names of all emblems and crafting recipes in points lists are added to those.
 
   python3 scripts/patch_event_ranking.py --files DIR --out PACK_DIR
@@ -87,6 +87,15 @@ LIKE = {"76002": "65002", "76004": "65005", "76027": "65031", "76028": "65034", 
 TICKETS = {46: (882000018, 882000017), 47: (882000043, 882000042), 48: (882000090, 882000089), 49: (882000114, 882000113),
            50: (882000137, 882000136), 51: (882000161, 882000160), 52: (882000182, 882000181), 53: (882000205, 882000204),
            54: (882000224, 882000223), 55: (882000231, 882000228), 56: (882000231, 882000228)}
+# House rule: rounds that give a unit at 3,400,000 points also pay some of its fragments just before it. EX+3 takes 350.
+# With one copy kept and the others dismantled for 50 each, all rounds of a unit together give that.
+# fragment: (amount, rounds)
+FRAGMENTS_AT = 3390000
+FRAGMENTS = {"250016500": (150, (35, 36)),                  # Black Flame Hyoh
+             "250020300": (50, (37, 52, 53, 54)),           # Dark Dragon Buffon
+             "250025700": (85, (39, 40, 41)),               # Hell Ice Emperor Vlad
+             "250029800": (150, (42, 43)),                  # Black Wolf Fang Sol
+             "250033400": (30, (44, 45, 46, 47, 48))}       # Black Lightning Claw Karyche
 
 
 def last_rounds(number: int) -> str:
@@ -163,6 +172,13 @@ def main() -> None:
             start = int(event) * 1000 + 1       # no room before the next list: longer numbers
         for number, (points, item) in enumerate(added, start):
             add(event, number, points, item, "2", mine)
+    fragments = 0
+    for item, (amount, numbers) in FRAGMENTS.items():
+        for number in numbers:                  # numbers of their own, so the ranking rewards keep theirs
+            event = "65062" if number == 44 else f"760{number}"
+            add(event, int(event) * 1000 + 101, FRAGMENTS_AT, f"20:{item}:{amount}:100", "2",
+                [r for r in old if r[EVENT] == event])
+            fragments += 1
     for source, target in ((CLIENT, "native/" + CLIENT), (SERVER, SERVER.replace("exvius/data/", ""))):
         raw = files[source]
         path = args.out / target
@@ -177,7 +193,7 @@ def main() -> None:
         if placed != len(between):
             raise SystemExit(f"{source}: {len(between) - placed} rows are missing")
         path.write_bytes(b"".join(lines) + extra)
-        print(f"  {target}: {len(new) + sum(map(len, COMPLETE.values()))} rewards added")
+        print(f"  {target}: {len(new) + sum(map(len, COMPLETE.values())) + fragments} rewards added")
 
     raw = (args.files / TEXT / ITEM_NAMES).read_bytes()
     known = {r["key"] for r in rows(raw)}
