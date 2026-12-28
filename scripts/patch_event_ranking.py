@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Pay the top ranking rewards of World of Visions events through their points list.
+"""Pay the top ranking rewards of World of Visions and Dark Visions events through their points list.
 
 The offline server shows an event's ranking but never pays ranking rewards. This adds the rewards of the top rank to the
 end of the event's points list, one item each, so they are earned by score. The rewards come from the game's own ranking
-table. No app change is needed. The rewards page only knows item names and shows
+table. It also completes the points list of Dark Visions Abyss 7, of which only the unit's own rewards were left. No
+app change is needed. The rewards page only knows item names and shows
 "Item 903045600" for the rest, so the names of all emblems and crafting recipes in points lists are added to those.
 
   python3 scripts/patch_event_ranking.py --files DIR --out PACK_DIR
@@ -40,7 +41,32 @@ EVENTS = {
     "65049": 3710000,                           # The Long Road (FFXV), 4,128,000
     "65053": 3530000,                           # To Liberate God (Xenogears), 3,920,500
     "65058": 3510000,                           # Rosfield (FFXVI), 3,780,500
+    # Dark Visions, rounds 1 to 32. Rounds 1 to 3 and 27 have less room: their own last reward needs nearly
+    # everything, so the ranking rewards come a little before it (5,000 between theirs and the others)
+    "65000": 1295000, "65002": 1295000, "65004": 1295000,       # perfect 1,440,000
+    "65005": 1480000,                                           # 1,650,000
+    **dict.fromkeys(("65006", "65007", "65008", "65009", "65010", "65011", "65012"), 1680000),          # 1,870,000
+    **dict.fromkeys(("65014", "65015", "65017", "65018", "65022"), 1930000),                            # 2,144,000
+    "65020": 2450000,                                           # 2,724,000
+    "65021": 1530000,                                           # 1,704,000
+    "65024": 2380000,                                           # 2,650,000
+    **dict.fromkeys(("65026", "65028", "65031"), 2480000),      # 2,760,000
+    **dict.fromkeys(("65032", "65034", "65038", "65039", "65041", "65043", "65044"), 1720000),          # 1,916,000
+    "65040": 1725000,                           # 1,916,000: a perfect run needs more damage for its own last reward
+    "65048": 3510000, "65050": 3510000,         # 3,836,000
+    "68007": 1110000,                           # Dark Visions Abyss 7, 1,240,000
 }
+# Dark Visions Abyss 7: the game only has rows 1, 3, 5, 7, 10 and 12 of its list, the unit's pearls. The rows between are
+# the ones of Abyss 9 (https://exvius.fandom.com/wiki/Dark_Visions_Abyss/JP), which has its pearls at the same points;
+# the ticket is the one of Abyss 7's month.
+MATTER, TICKET, GALVANITE = "20:235018200:{}:100", "20:882000016:1:100", "20:107005000:1:100"
+GIGANTUAR, MOOGLE = "10:902000405:1:100:1", "10:90600010{}:1:100:1:0:0:0:1100000{:03}"
+COMPLETE = {"68007": {
+    2: (200000, MATTER.format(100)), 4: (300000, MATTER.format(250)), 6: (400000, TICKET), 8: (500000, MATTER.format(250)),
+    9: (550000, GALVANITE), 11: (650000, MATTER.format(400)), 13: (750000, "20:235037700:1:100"), 14: (800000, GIGANTUAR),
+    15: (850000, MOOGLE.format(4, 50)), 16: (900000, GIGANTUAR), 17: (950000, GALVANITE), 18: (1000000, MOOGLE.format(5, 100)),
+    19: (1015000, TICKET), 20: (1035000, GIGANTUAR), 21: (1050000, MATTER.format(500)), 22: (1100000, "50:1:1000")}}
+BEFORE_LAST = {"65000", "65002", "65004", "65040"}      # also the ones without an emblem
 # Not in the game's ranking table: the same rewards as Rosfield, with its own emblem
 # (https://exvius.fandom.com/wiki/To_Liberate_God#Ranking_Rewards)
 SAME_AS = {"65053": ("65058", "4000309")}
@@ -63,34 +89,60 @@ def main() -> None:
         if len(top) != 1:
             raise SystemExit(f"{event}: found {len(top)} top ranks")
         items = sorted(top[0][REWARD].split(","), key=lambda item: item.split(":")[0] == EMBLEM)  # the emblem goes last
-        if items[-1].split(":")[0] != EMBLEM:
-            raise SystemExit(f"{event}: no emblem")
+        if (items[-1].split(":")[0] == EMBLEM) == (event in BEFORE_LAST):
+            raise SystemExit(f"{event}: emblem missing or not expected")
         if emblem:
             items[-1] = f"{EMBLEM}:{emblem}:1"
         new += [(event, first + i * STEP, item) for i, item in enumerate(items)]
     files = {source: (args.files / source).read_bytes() for source in (CLIENT, SERVER)}
     old = [r for raw in files.values() for r in rows(raw)]
     used, extra = {r[ID] for r in old}, b""     # one number for the app and the server, free in both
+    between = {}                                # row to put them after -> rows
+
+    def add(event: str, number: int, points: int, item: str, shown: str, own: list) -> None:
+        nonlocal extra
+        if str(number) in used:
+            raise SystemExit(f"reward {number} is taken")
+        used.add(str(number))
+        row = {ID: str(number), EVENT: event, POINTS: str(points), REWARD: item, SHOWN: shown}
+        line = json.dumps(row, separators=(",", ":")).encode() + b"\n"
+        if points > max(int(r[POINTS]) for r in own):
+            extra += line
+        else:
+            before = max((r for r in own if int(r[POINTS]) < points), key=lambda r: int(r[POINTS]))
+            between[before[ID]] = between.get(before[ID], b"") + line
+
+    for event, missing in COMPLETE.items():
+        own = [r for r in old if r[EVENT] == event]
+        for row, (points, item) in missing.items():
+            add(event, int(event) * 100 + row, points, item, "1", own)
+        old += [{ID: str(int(event) * 100 + row), EVENT: event, POINTS: str(points), REWARD: item}
+                for row, (points, item) in missing.items()]
     for event, first in EVENTS.items():
         mine = [r for r in old if r[EVENT] == event]
-        if not mine or max(int(r[POINTS]) for r in mine) >= first:
+        if not mine or (max(int(r[POINTS]) for r in mine) >= first) != (event in BEFORE_LAST):
             raise SystemExit(f"the list of {event} is missing or already goes this far")
         added = [(points, item) for e, points, item in new if e == event]
         start = max(int(r[ID]) for r in mine) + 1
         if any(str(start + i) in used for i in range(len(added))):
             start = int(event) * 1000 + 1       # no room before the next list: longer numbers
         for number, (points, item) in enumerate(added, start):
-            if str(number) in used:
-                raise SystemExit(f"reward {number} is taken")
-            used.add(str(number))
-            row = {ID: str(number), EVENT: event, POINTS: str(points), REWARD: item, SHOWN: "2"}
-            extra += json.dumps(row, separators=(",", ":")).encode() + b"\n"
+            add(event, number, points, item, "2", mine)
     for source, target in ((CLIENT, "native/" + CLIENT), (SERVER, SERVER.replace("exvius/data/", ""))):
         raw = files[source]
         path = args.out / target
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(raw + (b"" if raw.endswith(b"\n") else b"\n") + extra)
-        print(f"  {target}: {len(new)} rewards added")
+        lines, placed = [], 0
+        for line in (raw + (b"" if raw.endswith(b"\n") else b"\n")).splitlines(keepends=True):
+            lines.append(line)
+            after = between.get(json.loads(line)[ID]) if line.strip() else None
+            if after:
+                lines.append(after)
+                placed += 1
+        if placed != len(between):
+            raise SystemExit(f"{source}: {len(between) - placed} rows are missing")
+        path.write_bytes(b"".join(lines) + extra)
+        print(f"  {target}: {len(new) + sum(map(len, COMPLETE.values()))} rewards added")
 
     raw = (args.files / TEXT / ITEM_NAMES).read_bytes()
     known = {r["key"] for r in rows(raw)}

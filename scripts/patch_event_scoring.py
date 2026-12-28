@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give World of Visions events their original points and reward list.
+"""Give World of Visions and Dark Visions events their original points and reward list.
 
 Elvlin's server only pays an event properly when rules/event_archive.json (in his game-assets.apk) has a
 "world_of_visions" entry for it. Without one it uses small stand-in points and the first event's rewards, so the last
@@ -92,7 +92,40 @@ EVENTS = {
     # Final Fantasy XV
     "9950": event("65049", "The_Long_Road", 99500701, [[5000, 10000]] * 6 + [[200000]],
                   [17000] * 4 + [29000, 52000, 290000]),
+    # Dark Visions Abyss 7. The wiki has the rules of Abyss 9; Abyss 7 has the same reward steps
+    "2006": event("68007", "Dark_Visions_Abyss/JP", 20060201, [[80000], [80000]], [NO_CAP] * 2),
 }
+
+
+def dark_visions(number: int, area: str, schedule: str) -> tuple:
+    """A Global round of Dark Visions, from its page on the wiki."""
+    received = 10000 if number < 20 else 20000 if number < 31 else 0
+    last = None
+    if number < 4:
+        clears, damage = [[10000] * 5, [20000] * 5, [30000, 30000, 30000, 50000, 100000]], [30000] * 3
+    elif number == 17:                          # its last battle is 4-3, although the mission is numbered 5-1
+        clears, damage, last = [[50000, 100000]] * 3 + [[50000, 100000, 200000]], [30000] * 3 + [121415], 501
+    elif number < 19:
+        # The wiki only has the final battles of rounds 4 and 5: 150,000 and 200,000. Three finals: 150,000 twice
+        final = {4: [[150000, 200000]], 5: [[150000], [150000], [200000]], 6: [[150000], [150000], [200000]]}.get(number, [[150000, 150000, 200000]])
+        first = 6 if number == 16 else 4
+        clears = [[50000, 100000]] * first + final
+        damage = [30000] * first + [121415 if number > 11 else 30000] * len(final)
+    else:                                       # round 19's are not on the wiki: like round 20
+        clears = [[30000, 50000]] * 4 + [[80000, 80000], [80000]] if number > 30 else \
+            [[30000, 80000]] * 4 + [[100000, 100000], [200000]]
+        damage = ([50000] * 2 + [100000] * 2 + [240000] if number < 23 else [17000] * 4 + [50000]) + [NO_CAP]
+    page = "Dark_Visions_-_The_Advent_of_Chaos" + (f"_{number}" if number > 1 else "")
+    return event(schedule, page, int(f"{area}{last or len(clears) * 100 + len(clears[-1]):04}"), clears, damage, received)
+
+
+# Rounds 1 to 32, with their reward list. The game's ranking table has exactly one season for each round, in this order;
+# the areas its challenges name (F_CHALLENGE) and the rewards on the wiki agree.
+DARK_VISIONS = """920:65000 922:65002 924:65004 925:65005 926:65006 927:65007 928:65008 929:65009 934:65010 935:65011
+    936:65012 938:65014 939:65015 941:65017 942:65018 944:65020 945:65021 946:65022 949:65024 953:65026 955:65028 959:65031
+    9918:65032 9919:65034 9925:65038 9926:65039 9931:65040 9934:65041 9937:65043 9945:65044 9949:65048 9953:65050"""
+EVENTS.update({area: dark_visions(number, area, schedule) for number, (area, schedule) in
+               enumerate((pair.split(":") for pair in DARK_VISIONS.split()), 1)})
 
 
 def main() -> None:
@@ -111,7 +144,7 @@ def main() -> None:
             print(f"{found[0]['name']}: Elvlin has his own entry now, kept")
             continue
         found[0].update(native_schedule=schedule, world_of_visions=scoring)
-        print(f"{found[0]['name']}: original points and reward list {schedule}")
+        print(f"{area} {found[0]['name']}: original points and reward list {schedule}")
 
     with zipfile.ZipFile(args.overlay) as z:
         files = [(i, z.read(i)) for i in z.infolist() if i.filename != ARCHIVE]
