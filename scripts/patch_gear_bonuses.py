@@ -46,6 +46,10 @@ DAISY = ["810004607"]          # A Shield to Protect Friends Daisy
 ROCA = ["810004507"]           # Rising Star of Hope Roca
 NOCTIS = ["891000054"]         # Chosen Future King Noctis
 ARDYN = ["891000050", "891000051", "892000028"]  # Ardyn (FFXV), both forms; Ardyn the King's Avenger
+TRUE_KING = ["215003107", "215003117"]   # True King Noctis, both forms
+GLADIOLUS = ["215003207", "215003217"]   # Chosen King's Shield Gladiolus, both forms
+IGNIS = ["215003307", "215003317"]       # Chosen King's Tactician Ignis, both forms
+PROMPTO = ["215003407", "215003417"]     # Chosen King's Friend Prompto, both forms
 LUNAFREYA = ["892000030", "892000031"]  # Chosen King's Guide Lunafreya, both forms
 CELES = ["892000000", "892000001"]      # Traitor to the Empire Celes, both forms
 SHADOW = ["892000004", "892000005"]     # Nameless Shadow, both forms
@@ -125,19 +129,26 @@ BONUSES = {
     "241808": ("Daisy's Armguard, +50% equipment DEF", "100028305", DAISY),
     "243825": ("Golbez's Armor (FFIV) - Spirit, its skill", "204001705", GOLBEZ),
     "243826": ("Golbez's Armor (FFIV) - Curse, its skill", "204001705", GOLBEZ),
+    # The other way round: newer gear for older units, and gear of the same character
+    "1800021064": ("True Ring of Radiant Light, +500 ATK", "891000054", TRUE_KING),
+    "243361": ("Machine Gun (FFVIII), +500 ATK", "208002207", ["810000907", "810000917"]),  # Natural Charisma Laguna
+    "243342": ("Pinwheel (FFVIII), +500 MAG", "208000205", ["810001107"]),  # Inherited Sorceress Power Rinoa
     # Gear the whole cast of a game shares. The FFXV gear has the same bonus twice, for two groups of units: each
     # unit goes in one group only, or it would get the bonus double.
-    "240080": ("Ultima Blade (FFXV), +150 ATK", "215000105", NOCTIS + ARDYN),
-    "240081": ("Ultima Blade (FFXV), +350 ATK", "215000105", NOCTIS + ARDYN),
+    "240080": ("Ultima Blade (FFXV), +150 ATK", "215000105", NOCTIS + ARDYN + TRUE_KING),
+    "240081": ("Ultima Blade (FFXV), +350 ATK", "215000105", NOCTIS + ARDYN + TRUE_KING),
     "240218": ("Scepter of the Pious (FFXV), +500 MAG", "215000105", NOCTIS + ARDYN + LUNAFREYA),
     "240219": ("Scepter of the Pious (FFXV), +750 MAG", "215000105", NOCTIS + ARDYN + LUNAFREYA),
-    "240083": ("Battle-worn Fatigues (FFXV), 25%, group 1", "215000105", NOCTIS + LUNAFREYA),
+    "240083": ("Battle-worn Fatigues (FFXV), 25%, group 1", "215000105",
+               NOCTIS + LUNAFREYA + TRUE_KING + GLADIOLUS + IGNIS + PROMPTO),
     "915139": ("Battle-worn Fatigues (FFXV), 25%, group 2", "215000805", ARDYN),
-    "240084": ("Battle-worn Fatigues (FFXV), 50%, group 1", "215000105", NOCTIS + LUNAFREYA),
+    "240084": ("Battle-worn Fatigues (FFXV), 50%, group 1", "215000105",
+               NOCTIS + LUNAFREYA + TRUE_KING + GLADIOLUS + IGNIS + PROMPTO),
     "915140": ("Battle-worn Fatigues (FFXV), 50%, group 2", "215000805", ARDYN),
-    "240085": ("Wyvern Lance (FFXV), group 1", "215000105", NOCTIS + LUNAFREYA),
+    "240085": ("Wyvern Lance (FFXV), group 1", "215000105", NOCTIS + LUNAFREYA + TRUE_KING + IGNIS),
     "915141": ("Wyvern Lance (FFXV), group 2", "215000805", ARDYN),
-    "240216": ("Hero's Shield (FFXV), +40% ATK, group 1", "215000105", NOCTIS),
+    "240216": ("Hero's Shield (FFXV), +40% ATK, group 1", "215000105", NOCTIS + TRUE_KING + GLADIOLUS),
+    "240086": ("Aranea's Helm (FFXV), +20% HP/MP, group 1", "215000105", GLADIOLUS),
     "242301": ("Auron's Jug (FFX), +500 ATK, +50% LB damage", "210000105", FF10),
     "242209": ("Barrier Bracer (FFX), +50% against fairies", "210000105", FF10),
     "242306": ("Jecht's Gauntlet (FFX), +50% against machines", "210000105", FF10),
