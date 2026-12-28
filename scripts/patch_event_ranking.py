@@ -55,6 +55,14 @@ EVENTS = {
     "65040": 1725000,                           # 1,916,000: a perfect run needs more damage for its own last reward
     "65048": 3510000, "65050": 3510000,         # 3,836,000
     "68007": 1110000,                           # Dark Visions Abyss 7, 1,240,000
+    # Dark Visions rounds with a number in their name (JP rounds, 44). Rounds 35 to 54 need 3,500,000 of 3,640,000
+    # points for their own last reward, so the ranking rewards come before it there too
+    "76002": 4130000,                           # perfect 4,590,000
+    "76004": 6310000,                           # 7,020,000
+    **{f"760{n}": 3520000 for n in range(27, 31)},              # 3,920,000
+    **{f"760{n}": 3270000 for n in range(31, 35)},              # 3,640,000
+    **{f"760{n}": 3275000 for n in range(35, 55) if n != 44}, "65062": 3275000,
+    "76055": 1540000, "76056": 1540000,         # 1,710,000
 }
 # Dark Visions Abyss 7: the game only has rows 1, 3, 5, 7, 10 and 12 of its list, the unit's pearls. The rows between are
 # the ones of Abyss 9 (https://exvius.fandom.com/wiki/Dark_Visions_Abyss/JP), which has its pearls at the same points;
@@ -66,10 +74,33 @@ COMPLETE = {"68007": {
     9: (550000, GALVANITE), 11: (650000, MATTER.format(400)), 13: (750000, "20:235037700:1:100"), 14: (800000, GIGANTUAR),
     15: (850000, MOOGLE.format(4, 50)), 16: (900000, GIGANTUAR), 17: (950000, GALVANITE), 18: (1000000, MOOGLE.format(5, 100)),
     19: (1015000, TICKET), 20: (1035000, GIGANTUAR), 21: (1050000, MATTER.format(500)), 22: (1100000, "50:1:1000")}}
-BEFORE_LAST = {"65000", "65002", "65004", "65040"}      # also the ones without an emblem
+BEFORE_LAST = {"65000", "65002", "65004", "65040", "65062", *(f"760{n}" for n in range(35, 55) if n != 44)}
+# The game's data has no emblems of the JP rounds
+NO_EMBLEM = {"65000", "65002", "65004", "65040", "65062", *(event for event in EVENTS if event.startswith("76"))}
+# JP rounds 2 to 45 (65062 is 44) are not in the ranking table: the rewards of the same or nearest Global round. The summon
+# tickets JP gave from round 35 on have no summon in the game until round 46
+LIKE = {"76002": "65002", "76004": "65005", "76027": "65031", "76028": "65034", "76029": "65038", "76030": "65039",
+        "76031": "65041", "76032": "65041", "76033": "65043", "76034": "65044", "76035": "65048", "76036": "65048",
+        **{f"760{n}": "65050" for n in range(37, 46) if n != 44}, "65062": "65050"}
+# JP rounds 46 to 56: https://exvius.fandom.com/wiki/Dark_Visions_-_The_Advent_of_Chaos/JP (round 54, with each round's own
+# tickets) and the pages of the last two, The End of Chaos and The Final Feast of Chaos. Round: NV ticket, other ticket
+TICKETS = {46: (882000018, 882000017), 47: (882000043, 882000042), 48: (882000090, 882000089), 49: (882000114, 882000113),
+           50: (882000137, 882000136), 51: (882000161, 882000160), 52: (882000182, 882000181), 53: (882000205, 882000204),
+           54: (882000224, 882000223), 55: (882000231, 882000228), 56: (882000231, 882000228)}
+
+
+def last_rounds(number: int) -> str:
+    matter, gigantuar, moogle = (12000, 15, 3) if number > 54 else (2000, 10, 2)
+    nv, other = TICKETS[number]
+    return (f"50:1:50000,20:235018200:{matter}:100,10:902000405:{gigantuar}:100:1,"
+            f"10:906000105:{moogle}:100:1:0:0:0:1100000100,20:{nv}:4:100,20:{other}:15:100,20:107005000:2:100")
+
+
+REWARDS = {f"760{n}": last_rounds(n) for n in TICKETS}
 # Not in the game's ranking table: the same rewards as Rosfield, with its own emblem
 # (https://exvius.fandom.com/wiki/To_Liberate_God#Ranking_Rewards)
-SAME_AS = {"65053": ("65058", "4000309")}
+SAME_AS = {"65053": ("65058", "4000309"),
+           "65028": ("65028", "4000112")}       # the table repeats the March 2022 emblem; this is the one of May 2022
 
 
 def rows(raw: bytes) -> list:
@@ -84,12 +115,16 @@ def main() -> None:
     ranking = rows((args.files / RANKING).read_bytes())
     new = []
     for event, first in EVENTS.items():
-        source, emblem = SAME_AS.get(event, (event, None))
-        top = [r for r in ranking if r[SEASON] == source + "1" and r[FIRST_RANK] == "1"]
+        source, emblem = SAME_AS.get(event, (LIKE.get(event, event), None))
+        top = [r[REWARD] for r in ranking if r[SEASON] == source + "1" and r[FIRST_RANK] == "1"]
+        if event in REWARDS:
+            top = [REWARDS[event]]
         if len(top) != 1:
             raise SystemExit(f"{event}: found {len(top)} top ranks")
-        items = sorted(top[0][REWARD].split(","), key=lambda item: item.split(":")[0] == EMBLEM)  # the emblem goes last
-        if (items[-1].split(":")[0] == EMBLEM) == (event in BEFORE_LAST):
+        items = sorted(top[0].split(","), key=lambda item: item.split(":")[0] == EMBLEM)  # the emblem goes last
+        if event in LIKE and items[-1].split(":")[0] == EMBLEM:
+            items.pop()
+        if (items[-1].split(":")[0] == EMBLEM) == (event in NO_EMBLEM):
             raise SystemExit(f"{event}: emblem missing or not expected")
         if emblem:
             items[-1] = f"{EMBLEM}:{emblem}:1"
