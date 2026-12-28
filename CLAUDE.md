@@ -262,3 +262,4 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
 - `scripts/patch_native_notice_tabs.py` (part of every build) makes the server use the `tab` of each post in the `important` list, and the game sort them: our posts all stay in that list. On an app without it they all show in Important. Posts in the `entries` list always show in Change Log. Release the posts together with an app that has the patch.
 - `patch_web_pages` in `build_release.py` keeps post pages inside the centered 9:16 frame.
 - Gear bonuses: `scripts/patch_gear_bonuses.py`, with the matching table in `house_rules/02-gear.html`.
+- Summon odds: `scripts/patch_summon_odds.py` doubles the featured units' odds on Lapis summons and adds the changed summon files to `custom-rules.apk`. **Always run it after `build_notices.py`**, which writes that file from scratch; `rebase_data.py` does both. Post: `house_rules/10-summon-odds.html`.
