@@ -549,6 +549,11 @@ def patch_notice_tabs_step(lib: Path, cfg: dict) -> None:
     patch_native_notice_tabs.apply(lib)
 
 
+def patch_multitouch_step(lib: Path, cfg: dict) -> None:
+    import patch_native_multitouch
+    patch_native_multitouch.apply(lib)
+
+
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
 NATIVE_PATCHES = [
@@ -557,6 +562,7 @@ NATIVE_PATCHES = [
     ("Colosseum 250 points per win", patch_colosseum_step),
     ("EXVIUS Points rewards repeat every 300", patch_exvius_points_step),
     ("Notices posts in every tab", patch_notice_tabs_step),
+    ("Multi-touch in battle", patch_multitouch_step),
 ]
 
 
