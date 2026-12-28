@@ -4,7 +4,7 @@
 Upstream packs replace whole files, so a new one that ships a table we patch drops our changes until our pack is
 rebuilt on it. This runs, in order: patch_jp_base_tiers, patch_chain_families, patch_boost_skills (the Boost
 Skill bonus abilities), patch_gear_bonuses, patch_unit_upgrades (NV+ and EX Bonus for older units), build_notices
-(our posts and friends), patch_summon_odds and patch_event_scoring. It then lists every other file that both the
+(our posts and friends), patch_summon_odds, patch_event_scoring and patch_event_drops. It then lists every other file that both the
 new release and an earlier custom pack ship, because those need a look by hand: patch_fragment_shops,
 patch_event_ranking and patch_event_maps have to be run again when their tables are in that list.
 
@@ -154,6 +154,7 @@ def main() -> None:
     if any("static/client/game-assets.apk" in zipfile.ZipFile(p).namelist() for p in args.packs):
         run("patch_summon_odds.py", "--game-assets", *args.packs, "--overlay", args.out / OVERLAY)
         run("patch_event_scoring.py", "--game-assets", *args.packs, "--overlay", args.out / OVERLAY)
+        run("patch_event_drops.py", "--game-assets", *args.packs, "--overlay", args.out / OVERLAY)
     else:
         sys.exit("No pack has game-assets.apk, so the summon odds can't be rebuilt: add the newest one that does.")
     done = {p.relative_to(args.out).as_posix() for p in args.out.rglob("*") if p.is_file()}
