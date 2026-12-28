@@ -559,6 +559,16 @@ def patch_fragment_shops_step(lib: Path, cfg: dict) -> None:
     patch_native_fragment_shops.apply(lib)
 
 
+def patch_event_scoring_step(lib: Path, cfg: dict) -> None:
+    import patch_native_event_scoring
+    patch_native_event_scoring.apply(lib)
+
+
+def patch_event_switch_step(lib: Path, cfg: dict) -> None:
+    import patch_native_event_switch
+    patch_native_event_switch.apply(lib)
+
+
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
 NATIVE_PATCHES = [
@@ -569,6 +579,8 @@ NATIVE_PATCHES = [
     ("Notices posts in every tab", patch_notice_tabs_step),
     ("Multi-touch in battle", patch_multitouch_step),
     ("Memory Fragment shops while you hold fragments", patch_fragment_shops_step),
+    ("World of Visions original points", patch_event_scoring_step),
+    ("World of Visions screens follow the event you open", patch_event_switch_step),
 ]
 
 
