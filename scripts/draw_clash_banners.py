@@ -3,9 +3,11 @@
 
 The frame, number flag and ribbon come from agy's finished Mechiron banner (source/34.jpg); the lettering is Source
 Serif 4. The art should be wide (about 16:9 or wider), with the boss in the right half and a dark, empty left half.
-Usage: draw_clash_banners.py ART NUMBER NAME SUBTITLE OUT_DIR
+Usage: draw_clash_banners.py ART NUMBER NAME SUBTITLE OUT_DIR [--over TOP] [--scale 1.0]
+--over lets the boss rise over the top of the list banner's frame: TOP is the height in the art, in percent, where the
+boss starts. That point is placed at the banner's upper edge. It needs a dark background behind the top of the boss.
 """
-import sys
+import argparse
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -15,6 +17,7 @@ FRAME = (91, 145, 1253, 612)   # the banner inside source/34.jpg
 INNER = (121, 176, 1223, 582)  # the opening inside the frame
 MIDDLE = 453                   # the name, divider and subtitle are centered here
 HEADER = (1080, 438)
+RISE = 23                      # how far a boss can rise above the frame: 12 of the banner's 13 free rows
 
 
 def font(size: int, weight: int, optical: int) -> ImageFont.FreeTypeFont:
@@ -123,15 +126,45 @@ def frame_layer(source: Image.Image) -> tuple:
     return picture, mask
 
 
-def list_banner(art: Image.Image, num: int, name: str, subtitle: str) -> Image.Image:
+def placed(art: Image.Image, size: tuple, top: float, scale: float) -> Image.Image:
+    """The art on a page, against the right side of the opening, with its height `top` (0-1) at the upper edge."""
+    k = (INNER[2] - INNER[0]) / art.width * scale
+    im = art.resize((round(art.width * k), round(art.height * k)), Image.LANCZOS)
+    x, y = INNER[2] - im.width, FRAME[1] - RISE - round(im.height * top)
+    page = Image.new("RGB", size)
+    # a smaller picture leaves a strip on the left (and maybe below): continue its edge there
+    page.paste(im.crop((0, 0, 8, im.height)).resize((max(x, 1), im.height)).filter(ImageFilter.GaussianBlur(6)), (0, y))
+    page.paste(im, (x, y))
+    if y + im.height < INNER[3]:
+        raise SystemExit("The art does not reach the bottom of the banner: use a larger --scale or a smaller --over")
+    return page
+
+
+def list_banner(art: Image.Image, num: int, name: str, subtitle: str, over: float | None, scale: float) -> Image.Image:
     source = Image.open(HERE / "source" / "34.jpg").convert("RGB")
     page = Image.new("RGB", source.size)
-    inside = cover(art, (INNER[2] - INNER[0], INNER[3] - INNER[1]))
+    if over is None:
+        inside = cover(art, (INNER[2] - INNER[0], INNER[3] - INNER[1]))
+    else:
+        whole = placed(art, source.size, over, scale)
+        inside = whole.crop(INNER)
     page.paste(quiet_left(inside, .55), INNER[:2])
     picture, mask = frame_layer(source)
     soft = mask.filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 3 // 5)
     page.paste((0, 0, 0), (0, 0), soft)
     page.paste(picture, (0, 0), mask)
+    above = Image.new("L", source.size, 0)
+    if over is not None:
+        # the boss is what is bright; close small dark gaps, then keep only what lies over the upper frame
+        boss = glow_mask(whole, 62, 7).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
+        zone = Image.new("L", source.size, 0)
+        ImageDraw.Draw(zone).rectangle((690, FRAME[1] - RISE, INNER[2] - 12, INNER[1] + 14), fill=255)
+        above = ImageChops.multiply(boss, zone).filter(ImageFilter.GaussianBlur(.8))
+        dark = above.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)).point(lambda v: v * 7 // 10)
+        # the shadow belongs on the frame only, or it leaves a line across the boss below it
+        ImageDraw.Draw(dark).rectangle((0, INNER[1], dark.width, dark.height), fill=0)
+        page.paste((6, 5, 10), (0, 0), dark)
+        page.paste(whole, (0, 0), above)
     # ribbon and flag, straight from the original
     part = Image.new("L", source.size, 0)
     draw = ImageDraw.Draw(part)
@@ -157,6 +190,9 @@ def list_banner(art: Image.Image, num: int, name: str, subtitle: str) -> Image.I
     lettering(page, subtitle, f, MIDDLE, 491, [(0, (244, 222, 180)), (1, (214, 184, 136))], (40, 24, 18), 1)
     small = page.crop(FRAME).resize((610, 221), Image.LANCZOS)
     out = Image.new("RGBA", (640, 240), (0, 0, 0, 0))
+    if over is not None:
+        box = (FRAME[0], FRAME[1] - RISE, FRAME[2], FRAME[1])
+        out.paste(page.crop(box).resize((610, 12), Image.LANCZOS), (15, 1), above.crop(box).resize((610, 12), Image.LANCZOS))
     out.paste(small, (15, 13))
     return out
 
@@ -169,10 +205,20 @@ def event_picture(art: Image.Image, name: str) -> Image.Image:
 
 
 def main() -> None:
-    art, num, name, subtitle, out = Image.open(sys.argv[1]).convert("RGB"), int(sys.argv[2]), sys.argv[3], sys.argv[4], Path(sys.argv[5])
-    out.mkdir(parents=True, exist_ok=True)
-    list_banner(art, num, name, subtitle).save(out / f"list_{num:02d}.png", optimize=True)
-    event_picture(art, name).save(out / f"header_{num:02d}.png", optimize=True)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("art", type=Path)
+    ap.add_argument("number", type=int)
+    ap.add_argument("name")
+    ap.add_argument("subtitle")
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--over", type=float)
+    ap.add_argument("--scale", type=float, default=1.0)
+    a = ap.parse_args()
+    art = Image.open(a.art).convert("RGB")
+    a.out.mkdir(parents=True, exist_ok=True)
+    over = None if a.over is None else a.over / 100
+    list_banner(art, a.number, a.name, a.subtitle, over, a.scale).save(a.out / f"list_{a.number:02d}.png", optimize=True)
+    event_picture(art, a.name).save(a.out / f"header_{a.number:02d}.png", optimize=True)
 
 
 if __name__ == "__main__":

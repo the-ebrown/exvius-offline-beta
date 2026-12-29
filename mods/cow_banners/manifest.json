@@ -60,6 +60,202 @@
     ]
   },
   {
+    "num": 6,
+    "area_id": 9500,
+    "boss_name": "Arboralis",
+    "event_name": "Tree of Unknown Origin",
+    "filename": "event_cow_06_9500.png",
+    "game_path": "native/en/sd/area/event_cow_06_9500.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.5,
+    "scale": 0.92
+  },
+  {
+    "num": 7,
+    "area_id": 9501,
+    "boss_name": "Nian Beast",
+    "event_name": "Fragment of the Beast",
+    "filename": "event_cow_07_9501.png",
+    "game_path": "native/en/sd/area/event_cow_07_9501.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 6.0,
+    "scale": 0.92
+  },
+  {
+    "num": 8,
+    "area_id": 9502,
+    "boss_name": "Eggsterminator",
+    "event_name": "Fragment of the Egg",
+    "filename": "event_cow_08_9502.png",
+    "game_path": "native/en/sd/area/event_cow_08_9502.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 4.0,
+    "scale": 0.95
+  },
+  {
+    "num": 9,
+    "area_id": 9503,
+    "boss_name": "Aldhibah",
+    "event_name": "Dragon Spirit of Unknown Origin",
+    "filename": "event_cow_09_9503.png",
+    "game_path": "native/en/sd/area/event_cow_09_9503.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.92
+  },
+  {
+    "num": 10,
+    "area_id": 9504,
+    "boss_name": "Dream Wraith",
+    "event_name": "Nightmare of Unknown Origin",
+    "filename": "event_cow_10_9504.png",
+    "game_path": "native/en/sd/area/event_cow_10_9504.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.95
+  },
+  {
+    "num": 11,
+    "area_id": 9505,
+    "boss_name": "Shenmon",
+    "event_name": "Trickster of Unknown Origin",
+    "filename": "event_cow_11_9505.png",
+    "game_path": "native/en/sd/area/event_cow_11_9505.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 7.0,
+    "scale": 0.92
+  },
+  {
+    "num": 12,
+    "area_id": 9506,
+    "boss_name": "Thranothor",
+    "event_name": "Assimilator of Unknown Origin",
+    "filename": "event_cow_12_9506.png",
+    "game_path": "native/en/sd/area/event_cow_12_9506.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 7.0,
+    "scale": 0.92
+  },
+  {
+    "num": 13,
+    "area_id": 9507,
+    "boss_name": "Janhasvara",
+    "event_name": "Manticore of Unknown Origin",
+    "filename": "event_cow_13_9507.png",
+    "game_path": "native/en/sd/area/event_cow_13_9507.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 6.0,
+    "scale": 0.92
+  },
+  {
+    "num": 14,
+    "area_id": 9508,
+    "boss_name": "Raxalotl",
+    "event_name": "Amphibian of Unknown Origin",
+    "filename": "event_cow_14_9508.png",
+    "game_path": "native/en/sd/area/event_cow_14_9508.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 4.0,
+    "scale": 0.95
+  },
+  {
+    "num": 15,
+    "area_id": 9509,
+    "boss_name": "Giorgione",
+    "event_name": "Kappa of Unknown Origin",
+    "filename": "event_cow_15_9509.png",
+    "game_path": "native/en/sd/area/event_cow_15_9509.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": -3.0,
+    "scale": 0.95
+  },
+  {
+    "num": 16,
+    "area_id": 9510,
+    "boss_name": "The Crumblier",
+    "event_name": "Champion of Unknown Origin",
+    "filename": "event_cow_16_9510.png",
+    "game_path": "native/en/sd/area/event_cow_16_9510.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 5.0,
+    "scale": 0.95
+  },
+  {
+    "num": 17,
+    "area_id": 9511,
+    "boss_name": "ARach-2",
+    "event_name": "Automaton of Unknown Origin",
+    "filename": "event_cow_17_9511.png",
+    "game_path": "native/en/sd/area/event_cow_17_9511.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 6.0,
+    "scale": 0.92
+  },
+  {
+    "num": 18,
+    "area_id": 9512,
+    "boss_name": "Gingerbuff Man",
+    "event_name": "Gingerbread Man of Unknown Origin",
+    "filename": "event_cow_18_9512.png",
+    "game_path": "native/en/sd/area/event_cow_18_9512.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.95
+  },
+  {
+    "num": 21,
+    "area_id": 9515,
+    "boss_name": "Nabunoga",
+    "event_name": "Shogun of Unknown Origin",
+    "filename": "event_cow_21_9515.png",
+    "game_path": "native/en/sd/area/event_cow_21_9515.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.95
+  },
+  {
     "num": 34,
     "area_id": 9528,
     "boss_name": "Mechiron",
