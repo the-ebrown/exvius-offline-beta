@@ -270,6 +270,9 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
   - Banners: `scripts/draw_clash_banners.py` makes the list banner and the event picture from one piece of art; each boss's `--over` and `--scale` are in `mods/cow_banners/manifest.json`. `scripts/patch_clash_banners.py` adds them to `custom-rules.apk`, on a copy without banners, so **run it after `build_notices.py`** and the other scripts that write that file.
   - `scripts/patch_clash_tables.py` gives each boss its own ranking list and gambits. Run it on unpatched tables only.
   - Help pages: `scripts/draw_clash_help.py` draws them, `scripts/patch_clash_help.py` adds them. The game finds help pictures only inside its archives (`tuto2.cpk`), never as separate files.
+  - `scripts/patch_clash_forms.py` gives each boss its evolved form on tier 5 (levels 80-99), like the preview. Looks only. **Run it after `patch_event_drops.py`**, which puts the battle list in `custom-rules.apk`.
+  - `scripts/patch_clash_placement.py` puts Aldhibah's base form in its place: his layout file in `Ver87_monster_sg_common.cpk` was off. Adds that 17 MB archive to the pack.
+  - `scripts/patch_clash_options.py` adds Aldhibah's missing challenge option 8004. The options screen only scrolls right with an even number of options; with 7 the last one covered the Party button.
   - `scripts/patch_native_clash_layout.py` (part of every build) puts Help in the place of Ranking Details.
   - `rebase_data.py` runs none of these: on a new release, run them again by hand.
 - World of Visions scoring and rewards. Post: `house_rules/14-world-of-visions.html`.

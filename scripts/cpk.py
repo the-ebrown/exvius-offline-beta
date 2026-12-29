@@ -217,3 +217,34 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
     if any(read(out, after[name]) != stored for name, stored in new.items()):
         raise SystemExit("An added file doesn't read back")
     return out
+
+
+def replace_file(cpk: bytes, name: str, raw: bytes) -> bytes:
+    """Put raw (not compressed) in place of a file: added at the end, with its row pointing there. All else stays."""
+    header = parse_utf_table(cpk, 0x10)[0]
+    toc_at, content_at = header["TocOffset"], header["ContentOffset"]
+    rows = parse_utf_table(cpk, toc_at + 0x10)
+    toc_size = struct.unpack_from("<Q", cpk, toc_at + 8)[0]
+    layouts = [f for f in (0, 1, 2) if build_cpk_toc_utf(rows, f) == cpk[toc_at + 16:toc_at + 16 + toc_size]]
+    found = [r for r in rows if r["FileName"] == name]
+    if toc_at > content_at or not layouts or len(found) != 1:
+        raise SystemExit(f"{name} can't be replaced in this archive")
+    row, at = found[0], (len(cpk) + 7) // 8 * 8
+    grown, unpacked = len(raw) - row["FileSize"], len(raw) - row["ExtractSize"]
+    row.update(FileOffset=at - min(toc_at, content_at), FileSize=len(raw), ExtractSize=len(raw))
+    toc = build_cpk_toc_utf(rows, layouts[0])
+    if len(toc) != toc_size:
+        raise SystemExit("The table of contents changed size")
+    out = bytearray(cpk) + bytes(at - len(cpk)) + raw
+    out += bytes(-len(out) % 8)
+    out[toc_at + 16:toc_at + 16 + toc_size] = toc
+    head = out[:toc_at]
+    patch_cpk_header_fields(head, {
+        "FileSize": len(out), "ContentSize": len(out) - content_at, "TotalDataSize": len(out) - content_at,
+        "EnabledPackedSize": header["EnabledPackedSize"] + grown, "EnabledDataSize": header["EnabledDataSize"] + unpacked})
+    out[:toc_at] = head
+    before, after = listing(cpk), listing(out := bytes(out))
+    if list(before) != list(after) or read(out, after[name]) != (raw, len(raw)) or any(
+            read(cpk, before[n]) != read(out, after[n]) for n in before if n != name):
+        raise SystemExit("The archive doesn't read back")
+    return out
