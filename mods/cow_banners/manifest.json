@@ -9,19 +9,23 @@
     "size": [
       640,
       240
-    ]
+    ],
+    "over": 8.0,
+    "scale": 0.92
   },
   {
     "num": 2,
     "area_id": 7101,
-    "boss_name": "Osta",
+    "boss_name": "Undead Osta",
     "event_name": "Dragon from Across Time",
     "filename": "event_cow_02_7101.png",
     "game_path": "native/en/sd/area/event_cow_02_7101.png",
     "size": [
       640,
       240
-    ]
+    ],
+    "over": 7.0,
+    "scale": 0.88
   },
   {
     "num": 3,
@@ -33,7 +37,9 @@
     "size": [
       640,
       240
-    ]
+    ],
+    "over": 0.0,
+    "scale": 0.88
   },
   {
     "num": 4,
@@ -57,7 +63,9 @@
     "size": [
       640,
       240
-    ]
+    ],
+    "over": 2.5,
+    "scale": 0.88
   },
   {
     "num": 6,
@@ -210,8 +218,8 @@
       640,
       240
     ],
-    "over": 5.0,
-    "scale": 0.95
+    "over": 0.0,
+    "scale": 0.9
   },
   {
     "num": 17,
@@ -392,8 +400,36 @@
       640,
       240
     ],
-    "over": 11.0,
+    "over": 5.0,
     "scale": 0.9
+  },
+  {
+    "num": 30,
+    "area_id": 9524,
+    "boss_name": "Snowbeast",
+    "event_name": "Yeti of Unknown Origin",
+    "filename": "event_cow_30_9524.png",
+    "game_path": "native/en/sd/area/event_cow_30_9524.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 6.0,
+    "scale": 0.9
+  },
+  {
+    "num": 31,
+    "area_id": 9525,
+    "boss_name": "Kumochi",
+    "event_name": "Shinobi of Unknown Origin",
+    "filename": "event_cow_31_9525.png",
+    "game_path": "native/en/sd/area/event_cow_31_9525.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.88
   },
   {
     "num": 32,
@@ -420,8 +456,8 @@
       640,
       240
     ],
-    "over": 5.0,
-    "scale": 0.95
+    "over": 9.0,
+    "scale": 0.9
   },
   {
     "num": 34,
@@ -433,7 +469,9 @@
     "size": [
       640,
       240
-    ]
+    ],
+    "over": 3.6,
+    "scale": 0.9
   },
   {
     "num": 35,
@@ -446,7 +484,7 @@
       640,
       240
     ],
-    "over": 5.0,
-    "scale": 0.92
+    "over": 2.5,
+    "scale": 0.88
   }
 ]
