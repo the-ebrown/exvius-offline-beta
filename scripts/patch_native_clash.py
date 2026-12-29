@@ -17,7 +17,9 @@ pattern. If any pattern is not found exactly once, the build stops rather than s
      fight did not report is left out of both the points and the maximum.
    - Grade = performance as a share of that maximum: S+ >= 90%, S >= 80%, A >= 65%, B >= 50%, else C.
    - Next selectable level = min(level + jump, 99), jump S+ +10, S +7, A +4, B/C +1. Replaces the server's
-     min(level, 98) + 1. Skipped levels' rewards are already paid when the higher level is cleared.
+     min(level, 98) + 1.
+   - Rewards of skipped levels are paid right away: everything below the next selectable level, or up to 99
+     when 99 is cleared. The server's loop pays from the last level paid up to the one just cleared.
    - Score = (performance + tier x 10,000) x challenge bonus, the bonus capped at +300%. Replaces the
      server's tier x 10,000 + damage (max 30,000) + 10,000 for no deaths.
    - One log line per Clash win (tag ExviusClash, Android's in-memory log only) for tuning.
@@ -360,7 +362,32 @@ def find_sites(data: bytes, seg: dict) -> dict:
             empty_sites[key] = insns[call].address
     except (LookupError, StopIteration) as exc:
         return {"error": f"score code changed: {exc}"}
-    return {"site": site, "level_reg": level_reg, "obj": obj, "strctor": strctor, "lookup": lookup,
+    # the reward loop before it: cmp xPaid, xLevel ; str xLevel, [sp, #LIMIT] ; b.ge <after the loop>
+    before = disasm(data, seg, site - 0x1000, site)
+    paid = [a for a, t in string_refs(before).items() if cstr_at(data, seg, t) == "rewarded_level"]
+    loops = [k for k in range(len(before) - 2) if paid and before[k].address > min(paid)
+             and before[k].mnemonic == "cmp" and before[k + 1].mnemonic == "str" and before[k + 2].mnemonic == "b.ge"
+             and before[k].op_str.split(", ")[1] == before[k + 1].op_str.split(", ")[0]
+             and before[k + 1].op_str.split(", ")[1] == "[sp"]
+    # boss_level is read as: madd x8, xTier, 20, -20 ; ... csinc x2, x8, xzr, ne ; bl GETINT
+    tier = [i for i in before if i.mnemonic == "madd" and i.op_str.startswith("x8, ")]
+    # ... from the open battle's record: the `add x0, sp, #REC` between them (the results are in another one)
+    record = [i.operands[2].imm for i in before if tier and tier[-1].address < i.address < tier[-1].address + 24
+              and i.mnemonic == "add" and i.op_str.startswith("x0, sp, #")]
+    if len(paid) != 2 or len(loops) != 1 or len(record) != 1:
+        return {"error": f"level reward loop changed ({len(paid)}, {len(loops)}, {len(tier)})"}
+    k = loops[0]
+    w_cmp, w_str = (word_at(data, seg, before[k + n].address) for n in (0, 1))
+    pay_end = before[k + 2].operands[0].imm
+    w_end = word_at(data, seg, pay_end)
+    tier_reg = (word_at(data, seg, tier[-1].address) >> 5) & 31
+    if not paid[0] < before[k].address < paid[1] < pay_end or w_end & 0x9F00001F != 0x90000001 \
+            or not 19 <= (w_cmp >> 16) & 31 <= 28 or not 19 <= tier_reg <= 28:
+        return {"error": "level reward loop changed"}
+    pay = {"pay_site": before[k].address, "pay_end": pay_end, "paid_reg": (w_cmp >> 5) & 31,
+           "limit_reg": (w_cmp >> 16) & 31, "limit_off": before[k + 1].operands[1].mem.disp, "tier_reg": tier_reg, "record": record[0],
+           "end_page": next(i for i in disasm(data, seg, pay_end, pay_end + 4)).operands[1].imm}
+    return {**pay, "site": site, "level_reg": level_reg, "obj": obj, "strctor": strctor, "lookup": lookup,
             "getint": getint, "ech_reg": ech_reg, "score_site": score_site, "bonus_off": bonus_off,
             "grade_site": grade_site, "archive_site": empty_sites["wF5Ac6ey"],
             "eval_site": empty_sites["5EWcu4M8"]}
@@ -460,6 +487,37 @@ def build_cave(cave: int, f: dict) -> tuple:
     a.emit(mov_reg(0, 20), ldp_off(19, 20, SP, save), ldp_off(29, 30, SP, save + 0x10))
     a.emit(add_imm(SP, SP, frame), ret())
 
+    # pay_to(): replaces `cmp xPaid, xLevel` before the reward loop. Raises xLevel (the loop's limit, not read again
+    # after the loop) to the last level below the next selectable one, and leaves the flags of the same compare.
+    a.label("pay_to")
+    frame = (out_size + 0x20 + 15) & ~15
+    save = out_size
+    obj = f["obj"] + frame
+    lim = f["limit_reg"]
+    if obj >= 4096 or frame >= 512:
+        raise ValueError("stack offsets out of range")
+    a.emit(sub_imm(SP, SP, frame), stp_off(29, 30, SP, save + 0x10), add_imm(29, SP, save + 0x10))
+    a.emit(add_imm(0, SP, obj), add_imm(1, SP, 0)); a.branch("bl", "collect", None)
+    a.branch("bl", "grade", None)
+    a.emit(movz(9, JUMP_C))
+    for _, gid, jump in GRADES:
+        a.emit(cmp_imm(0, gid), movz(11, jump), csel(9, 11, 9, "eq"))
+    a.emit(add_reg(9, lim, 9), sub_imm(9, 9, 1), movz(10, MAX_LEVEL - 1), cmp_reg(9, 10), csel(9, 9, 10, "lt"))
+    a.emit(cmp_reg(9, lim), csel(lim, 9, lim, "gt"))         # clearing 99 pays 99
+    a.emit(ldp_off(29, 30, SP, save + 0x10), add_imm(SP, SP, frame))
+    a.emit(cmp_reg(f["paid_reg"], lim), ret())
+
+    # pay_end(): first instruction after the reward loop. The server goes on to use the loop's limit as the level just
+    # cleared, so read that from the request again (same default as the server's own read), then do the replaced adrp.
+    a.label("pay_end")
+    frame = 0x20
+    a.emit(sub_imm(SP, SP, frame), stp_off(29, 30, SP, 0x10), add_imm(29, SP, 0x10), str_x(8, SP, 0))
+    a.emit(movz(9, 20), mul(9, f["tier_reg"], 9), sub_imm(2, 9, 20))
+    a.emit(cmp_imm(f["tier_reg"], 1), csel(2, 2, ZR, "ne") | 0x400)   # csinc x2, x2, xzr, ne
+    a.emit(add_imm(0, SP, f["record"] + frame)); a.load_str(1, "boss_level"); a.call(f["getint"])
+    a.emit(str_x(0, SP, f["limit_off"] + frame)); a.emit(adrp(a.pc(), 1, f["end_page"]))
+    a.emit(ldr_x(8, SP, 0), ldp_off(29, 30, SP, 0x10), add_imm(SP, SP, frame), ret())
+
     # score(): called from the score site; returns x0 = performance + echelon, x1 = min(bonus, cap).
     a.label("score")
     frame = (out_size + 0x20 + 15) & ~15
@@ -524,7 +582,7 @@ def build_cave(cave: int, f: dict) -> tuple:
     a.load_str(1, EVALUATION_ITEM); a.tail(f["strctor"])
 
     code, blob = a.finish()
-    return code, blob, {k: a.labels[k] for k in ("level", "score", "overall_grade", "archive_info",
+    return code, blob, {k: a.labels[k] for k in ("level", "pay_to", "pay_end", "score", "overall_grade", "archive_info",
                                                   "evaluation_item")}
 
 
@@ -583,13 +641,15 @@ def patch_scoring(data: bytearray, check_only: bool, verbose: bool) -> None:
     site, score = found["site"], found["score_site"]
     patches = [
         (site, [bl(site, entry["level"]), nop(), nop(), word_at(bytes(data), seg, site + 12), nop()]),
+        (found["pay_site"], [bl(found["pay_site"], entry["pay_to"])]),
+        (found["pay_end"], [bl(found["pay_end"], entry["pay_end"])]),
         (score, [bl(score, entry["score"]), nop()]),      # replaces the two loads before the multiply
         (found["grade_site"], [bl(found["grade_site"], entry["overall_grade"])]),
         (found["archive_site"], [bl(found["archive_site"], entry["archive_info"])]),
         (found["eval_site"], [bl(found["eval_site"], entry["evaluation_item"])]),
     ]
     # what each routine returns (x0 / x1) and saves itself; every other caller-saved register must be dead
-    contract = {site: ({0}, set()), score: ({0, 1}, set()), found["grade_site"]: ({0}, {8}),
+    contract = {found["pay_site"]: (set(), set()), found["pay_end"]: ({1}, {8}), site: ({0}, set()), score: ({0, 1}, set()), found["grade_site"]: ({0}, {8}),
                 found["archive_site"]: ({0}, set()), found["eval_site"]: ({0}, set())}
     for at, ws in patches:
         returns, keep = contract[at]
