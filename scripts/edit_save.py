@@ -88,6 +88,11 @@ def next_unique_id(existing_ids: list[str], floor_ms: int) -> int:
 
 def apply_preset(campaign: dict, preset_path: Path) -> dict:
     preset = json.loads(preset_path.read_text(encoding="utf-8"))
+    return grant(campaign, {"name": preset_path.name, **preset})
+
+
+def grant(campaign: dict, preset: dict) -> dict:
+    """Add a preset's units, items, equipment, Vision Cards and emblems to the save."""
     now_ms = int(time.time() * 1000)
 
     roster = campaign.setdefault("roster", [])
@@ -105,6 +110,7 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
         level = int(spec.get("level", 1))
         total_exp = int(spec.get("total_exp", 0))
         storage_state = int(spec.get("storage_state", 0))
+        trust = spec.get("trust")  # tenths of a percent; Trust Moogles only
         for _ in range(count):
             unit_obj = {
                 "instance_id": str(next_uid),
@@ -128,6 +134,10 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
                 "brave_shift": 0,
                 "skin_id": 0,
             }
+            if trust is not None:
+                unit_obj["lb_level"] = 0
+                unit_obj["affinity_points"] = [str(int(trust)), ""]
+                unit_obj["affinity_info"] = ["70:0:0:1000:0:0:0", ""]
             roster.append(unit_obj)
             next_uid += 1
             units_added += 1
@@ -182,6 +192,11 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
             next_vc_id += 1
             vcs_added += 1
 
+    # 5. Player emblems
+    if preset.get("emblems"):
+        owned = campaign.setdefault("profile", {}).setdefault("owned_emblems", [])
+        owned.extend(e for e in dict.fromkeys(int(e) for e in preset["emblems"]) if e not in owned)
+
     # Refresh derived counts
     counts = campaign.setdefault("counts", {})
     counts["unit"] = sum(1 for u in roster if int(u.get("storage_state", 0)) == 0)
@@ -190,7 +205,7 @@ def apply_preset(campaign: dict, preset_path: Path) -> dict:
     counts["materia"] = sum(1 for it in inv_items if int(it.get("item_type", 0)) == 22)
 
     return {
-        "name": preset.get("name", preset_path.name),
+        "name": preset.get("name", ""),
         "units_added": units_added,
         "items_added": items_added,
         "equip_added": equip_added,

@@ -534,6 +534,11 @@ def patch_clash_step(lib: Path, cfg: dict) -> None:
     patch_native_clash.apply(lib)
 
 
+def patch_clash_layout_step(lib: Path, cfg: dict) -> None:
+    import patch_native_clash_layout
+    patch_native_clash_layout.apply(lib)
+
+
 def patch_colosseum_step(lib: Path, cfg: dict) -> None:
     import patch_native_colosseum
     patch_native_colosseum.apply(lib)
@@ -574,6 +579,7 @@ def patch_event_switch_step(lib: Path, cfg: dict) -> None:
 NATIVE_PATCHES = [
     ("Chain rules (same unit, spark)", patch_chain_rules_step),
     ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
+    ("Clash of Wills Help button in place of Ranking Details", patch_clash_layout_step),
     ("Colosseum 250 points per win", patch_colosseum_step),
     ("EXVIUS Points rewards repeat every 300", patch_exvius_points_step),
     ("Notices posts in every tab", patch_notice_tabs_step),

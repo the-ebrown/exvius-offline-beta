@@ -58,8 +58,8 @@ def parse_utf_table(buf: bytes, off: int) -> list[dict]:
     return rows
 
 
-def build_cpk_toc_utf(rows: list[dict], names_first: bool = False) -> bytes:
-    """Build an exact CRIWARE CpkTocInfo @UTF table in the layout of the game's unit archives."""
+def build_cpk_toc_utf(rows: list[dict], names_first: int = 0) -> bytes:
+    """Build an exact CRIWARE CpkTocInfo @UTF table in the layout of the game's unit archives (0 or 1) or help archives (2)."""
     strings = bytearray(b"<NULL>\x00")
     str_cache: dict[str, int] = {"<NULL>": 0}
 
@@ -75,6 +75,8 @@ def build_cpk_toc_utf(rows: list[dict], names_first: bool = False) -> bytes:
     if names_first:  # most unit archives; unit6 has the empty string before the column names
         for column in ("DirName", "FileName", "FileSize", "ExtractSize", "FileOffset", "ID", "UserString"):
             add_str(column)
+            if names_first == 2 and column == "DirName":
+                add_str("")
     col_defs = [
         ("DirName", 0x3A, add_str("")),
         ("FileName", 0x5A, None),
@@ -141,6 +143,24 @@ def patch_cpk_header_fields(hdr_block: bytearray, updates: dict[str, int]) -> No
             rp += sz
 
 
+def unscramble(cpk: bytes) -> bytes:
+    """Some archives have their two tables scrambled (the files are not). The game reads both kinds."""
+    out = bytearray(cpk)
+
+    def table(at: int) -> None:
+        if out[at + 16:at + 20] == b"@UTF":
+            return
+        key = 0x655F
+        for i in range(at + 16, at + 16 + struct.unpack_from("<Q", out, at + 8)[0]):
+            out[i] ^= key & 0xFF
+            key = key * 0x4115 & 0xFFFFFFFF
+        out[at + 4] = 0xFF
+
+    table(0)
+    table(parse_utf_table(bytes(out), 0x10)[0]["TocOffset"])
+    return bytes(out)
+
+
 def listing(cpk: bytes) -> dict[str, dict]:
     """File name -> its row in the table of contents, with "at", its position in the archive."""
     header = parse_utf_table(cpk, 0x10)[0]
@@ -160,7 +180,7 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
     if toc_at > content_at:
         raise SystemExit("Unsupported archive layout")
     toc_size = struct.unpack_from("<Q", cpk, toc_at + 8)[0]
-    layouts = [f for f in (False, True) if build_cpk_toc_utf(old, f) == cpk[toc_at + 16:toc_at + 16 + toc_size]]
+    layouts = [f for f in (0, 1, 2) if build_cpk_toc_utf(old, f) == cpk[toc_at + 16:toc_at + 16 + toc_size]]
     if not layouts:
         raise SystemExit("The table of contents can't be rebuilt exactly, so nothing was added")
     if clash := {r["FileName"] for r in old} & set(new):
@@ -185,7 +205,7 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
     packed, unpacked = sum(len(raw) for raw, _ in new.values()), sum(size for _, size in new.values())
     patch_cpk_header_fields(head, {
         "FileSize": new_content_at + len(content), "ContentOffset": new_content_at, "ContentSize": len(content),
-        "TocSize": new_content_at - toc_at, "EnabledPackedSize": header["EnabledPackedSize"] + packed,
+        "TocSize": len(toc) if header["TocSize"] == toc_size + 16 else new_content_at - toc_at, "EnabledPackedSize": header["EnabledPackedSize"] + packed,
         "EnabledDataSize": header["EnabledDataSize"] + unpacked, "TotalDataSize": len(content),
         "Files": len(rows), "TotalFiles": len(rows)})
     out = bytes(head) + toc + bytes(new_content_at - toc_at - len(toc)) + bytes(content)
@@ -196,4 +216,35 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
             raise SystemExit(f"{name} changed")
     if any(read(out, after[name]) != stored for name, stored in new.items()):
         raise SystemExit("An added file doesn't read back")
+    return out
+
+
+def replace_file(cpk: bytes, name: str, raw: bytes) -> bytes:
+    """Put raw (not compressed) in place of a file: added at the end, with its row pointing there. All else stays."""
+    header = parse_utf_table(cpk, 0x10)[0]
+    toc_at, content_at = header["TocOffset"], header["ContentOffset"]
+    rows = parse_utf_table(cpk, toc_at + 0x10)
+    toc_size = struct.unpack_from("<Q", cpk, toc_at + 8)[0]
+    layouts = [f for f in (0, 1, 2) if build_cpk_toc_utf(rows, f) == cpk[toc_at + 16:toc_at + 16 + toc_size]]
+    found = [r for r in rows if r["FileName"] == name]
+    if toc_at > content_at or not layouts or len(found) != 1:
+        raise SystemExit(f"{name} can't be replaced in this archive")
+    row, at = found[0], (len(cpk) + 7) // 8 * 8
+    grown, unpacked = len(raw) - row["FileSize"], len(raw) - row["ExtractSize"]
+    row.update(FileOffset=at - min(toc_at, content_at), FileSize=len(raw), ExtractSize=len(raw))
+    toc = build_cpk_toc_utf(rows, layouts[0])
+    if len(toc) != toc_size:
+        raise SystemExit("The table of contents changed size")
+    out = bytearray(cpk) + bytes(at - len(cpk)) + raw
+    out += bytes(-len(out) % 8)
+    out[toc_at + 16:toc_at + 16 + toc_size] = toc
+    head = out[:toc_at]
+    patch_cpk_header_fields(head, {
+        "FileSize": len(out), "ContentSize": len(out) - content_at, "TotalDataSize": len(out) - content_at,
+        "EnabledPackedSize": header["EnabledPackedSize"] + grown, "EnabledDataSize": header["EnabledDataSize"] + unpacked})
+    out[:toc_at] = head
+    before, after = listing(cpk), listing(out := bytes(out))
+    if list(before) != list(after) or read(out, after[name]) != (raw, len(raw)) or any(
+            read(cpk, before[n]) != read(out, after[n]) for n in before if n != name):
+        raise SystemExit("The archive doesn't read back")
     return out

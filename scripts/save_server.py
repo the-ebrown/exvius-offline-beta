@@ -33,6 +33,7 @@ MST_CACHE_DIR = ROOT / ".build" / "cache" / "mst"
 
 # Reuse save preset logic from scripts/edit_save.py
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clash_seasons  # noqa: E402
 import edit_save  # noqa: E402
 
 
@@ -64,134 +65,40 @@ def load_name_index() -> list[dict]:
 
 NAME_INDEX: list[dict] = []
 
-COW_SEASON_NAMES: dict[str, str] = {
-    "710001": "The Empress from Beyond",
-    "710101": "Dragon from Across Time",
-    "710201": "Brawler from Another World",
-    "710301": "Tower of Unknown Origin",
-    "710401": "Hydra of Unknown Origin",
-    "950001": "Tree of Unknown Origin",
-    "950101": "Fragment of the Beast",
-    "950201": "Fragment of the Egg",
-    "950301": "Dragon Spirit of Unknown Origin",
-    "950401": "Nightmare of Unknown Origin",
-    "950501": "Trickster of Unknown Origin",
-    "950601": "Assimilator of Unknown Origin",
-    "950701": "Manticore of Unknown Origin",
-    "950801": "Amphibian of Unknown Origin",
-    "950901": "Kappa of Unknown Origin",
-    "951001": "Champion of Unknown Origin",
-    "951101": "Automaton of Unknown Origin",
-    "951201": "Gingerbread Man of Unknown Origin",
-    "951301": "Hare of Unknown Origin",
-    "951401": "Moth of Unknown Origin",
-    "951501": "Shogun of Unknown Origin",
-    "951601": "Moon of Unknown Origin",
-    "951701": "Wolf of Unknown Origin",
-    "951801": "Dark Swordswoman from Beyond",
-    "951901": "Harpy of Unknown Origin",
-    "952001": "Metal Dragon from Across Time",
-    "952101": "Songstress of Unknown Origin",
-    "952201": "Dog Spirit of Unknown Origin",
-    "952301": "Warmachine of Unknown Origin",
-    "952401": "Yeti of Unknown Origin",
-    "952501": "Shinobi of Unknown Origin",
-    "952601": "Sun Dragon of Unknown Origin",
-    "952701": "Sea Serpent of Unknown Origin",
-    "952801": "Centaur of Unknown Origin",
-    "952901": "Evil Deity of Unknown Origin",
-}
-
 
 def extract_cow_seasons(campaign: dict) -> list[dict]:
     """Return all Clash of Wills seasons with progress (or currently active) in campaign.json."""
     tfa = campaign.get("exvius_tfa") or {}
     active_dungeon = str(tfa.get("dungeon") or "")
-    seasons = tfa.get("seasons") or {}
+    rewards = clash_seasons.load_rewards()
     out: list[dict] = []
-    for did, s in seasons.items():
-        did_s = str(did)
-        l6_list = (s.get("groups") or {}).get("L6XRZb0z") or []
-        l6 = l6_list[0] if l6_list else {}
-        aj_list = (s.get("groups") or {}).get("AJb8pF71") or []
-        max_lv = int(l6.get("CTnSr2yb") or 1)
-        cleared_lv = int(l6.get("RdD05iaE") or 0)
-        best_score = int(s.get("best_score") or (aj_list[0].get("7HSK9eBV") if aj_list else 0) or 0)
-        is_active = did_s == active_dungeon
-        if not is_active and best_score <= 0 and cleared_lv <= 0 and max_lv <= 1:
+    for did, s in (tfa.get("seasons") or {}).items():
+        did = str(did)
+        if did not in rewards:
             continue
+        cleared = clash_seasons.cleared_level(s)
+        unlocked = clash_seasons.unlocked_level(s)
+        score = clash_seasons.best_score(s)
+        if score <= 0 and cleared <= 0 and unlocked <= 1:
+            continue
+        rank = clash_seasons.season_payout(rewards, did, cleared)
         out.append(
             {
-                "dungeon_id": did_s,
-                "name": COW_SEASON_NAMES.get(did_s, f"CoW Season {did_s}"),
-                "active": is_active,
-                "max_level": max_lv,
-                "cleared_level": cleared_lv,
-                "best_score": best_score,
+                "dungeon_id": did,
+                "boss": rewards[did]["boss"],
+                "name": rewards[did]["event"],
+                "active": did == active_dungeon,
+                "max_level": unlocked,
+                "cleared_level": cleared,
+                "best_score": score,
+                "rank": rank["rank"] if rank else "",
+                "rewards": [
+                    r["name"] + (f" x{r['count']:,}" if r.get("count", 1) > 1 else "") for r in rank["rewards"]
+                ] if rank else [],
             }
         )
     out.sort(key=lambda r: (not r["active"], -r["cleared_level"], -r["max_level"], -r["best_score"], r["dungeon_id"]))
     return out
-
-
-def apply_cow_actions(campaign: dict, actions: dict[str, str]) -> None:
-    """End (grant ranking rewards + reset) or reset selected Clash of Wills seasons."""
-    if not actions:
-        return
-    tfa = campaign.get("exvius_tfa")
-    if not isinstance(tfa, dict):
-        return
-    seasons = tfa.get("seasons")
-    if not isinstance(seasons, dict):
-        return
-
-    reward_items: list[dict] = []
-    for did, action in actions.items():
-        did_s = str(did)
-        if action not in ("end", "reset") or did_s not in seasons:
-            continue
-        s = seasons[did_s]
-        if action == "end":
-            l6_list = (s.get("groups") or {}).get("L6XRZb0z") or []
-            l6 = l6_list[0] if l6_list else {}
-            cleared_lv = int(l6.get("RdD05iaE") or 0)
-            # Scale end-of-season ranking payout by cleared boss level (Lv.99 = full Rank 1 payout)
-            scale = max(0.1, min(1.0, cleared_lv / 99.0)) if cleared_lv > 0 else 0.1
-            xeno = int(round(1000 * scale))
-            ex_coins = int(round(1000 * scale))
-            stmr_tix = max(5, int(round(50 * scale)))
-            reward_items.extend(
-                [
-                    {"item_type": 20, "item_id": 1209001426, "count": xeno},      # Xenostone Shard
-                    {"item_type": 20, "item_id": 1209001380, "count": ex_coins},  # EX Coin
-                    {"item_type": 20, "item_id": 106211340, "count": stmr_tix},   # STMR Exchange Ticket
-                ]
-            )
-        # Remove season entry so re-entering this boss in-game starts a fresh Lv.1 season
-        del seasons[did_s]
-        if str(tfa.get("dungeon") or "") == did_s:
-            tfa["dungeon"] = None
-            tfa["active"] = None
-            tfa["best_score"] = 0
-            tfa["rewarded_level"] = 0
-            tfa["pending"] = False
-            tfa["claimed"] = False
-            tfa["selection"] = False
-            tfa["groups"] = {}
-            if isinstance(tfa.get("ranking_details"), dict):
-                tfa["ranking_details"].pop(did_s, None)
-
-    if reward_items:
-        tmp_path = ROOT / ".build" / f"cow_rewards_{int(time.time() * 1000)}.json"
-        tmp_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            tmp_path.write_text(
-                json.dumps({"name": "CoW Season End Rewards", "items": reward_items}),
-                encoding="utf-8",
-            )
-            edit_save.apply_preset(campaign, tmp_path)
-        finally:
-            tmp_path.unlink(missing_ok=True)
 
 
 def list_presets() -> list[dict]:
@@ -325,7 +232,7 @@ def apply_edits_to_zip(payload: dict) -> tuple[bytes, str]:
     # Apply Clash of Wills season actions (end / reset)
     cow_actions = payload.get("cow_actions") or {}
     if isinstance(cow_actions, dict) and cow_actions:
-        apply_cow_actions(campaign, cow_actions)
+        edit_save.grant(campaign, clash_seasons.apply_actions(campaign, cow_actions))
 
     # Apply ad-hoc custom grants
     custom_text = str(payload.get("custom_grants", "")).strip()
@@ -435,6 +342,14 @@ HTML_PAGE = r"""<!doctype html>
     padding: 10px; border-radius: 10px; border: 1px solid var(--border);
     background: #140711; margin-bottom: 8px; cursor: pointer;
   }
+  details.card > summary { cursor: pointer; list-style: none; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary h2 { display: inline; }
+  details.card > summary h2::before { content: "\25B8"; display: inline-block; width: 1.1em; }
+  details.card[open] > summary h2::before { content: "\25BE"; }
+  .count { font-size: .85rem; color: var(--muted); margin-left: 6px; }
+  .picked { font-size: .85rem; color: var(--gold); margin-top: 6px; }
+  .picked:empty { display: none; }
   .preset input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
   .preset .pname { font-weight: 600; color: var(--text); }
   .preset .psub { font-size: .82rem; color: var(--muted); }
@@ -519,15 +434,20 @@ HTML_PAGE = r"""<!doctype html>
   <div class="card" id="cowCard" style="display:none">
     <h2>3. Clash of Wills Seasons (In Progress)</h2>
     <div style="font-size:.85rem;color:var(--muted);margin-bottom:10px">
-      <strong>End &amp; Claim</strong> awards end-of-season ranking rewards (Xenostone Shards, EX Coins &amp; STMR Tickets scaled by cleared level) and resets the boss to Lv.1 so you can start a fresh season in-game.
+      <strong>End season</strong> pays the boss's original ranking rewards once and puts the boss back to Lv.1. Lv.99 pays the top rank; lower levels pay lower ranks. <strong>Reset only</strong> pays nothing. Don't play between exporting and importing: anything done in between is lost.
     </div>
     <div id="cowList"></div>
   </div>
 
-  <div class="card">
-    <h2>4. Grant Presets (from mods/presets/)</h2>
-    <div id="presetsList">Loading presets...</div>
-  </div>
+  <details class="card" id="presetsCard">
+    <summary>
+      <h2>4. Grant Presets</h2>
+      <span id="presetsCount" class="count"></span>
+      <div id="presetsPicked" class="picked"></div>
+    </summary>
+    <div id="presetsList" style="margin-top:12px">Loading presets...</div>
+    <button type="button" id="presetsClear" class="chip" hidden>Clear selection</button>
+  </details>
 
   <div class="card">
     <h2>5. Custom Grants (Optional)</h2>
@@ -587,6 +507,20 @@ function showMsg(text, ok) {
   el.className = "msg " + (ok ? "ok" : "err");
 }
 
+// Shown while the list is closed too, so a ticked preset is never applied unseen.
+function updatePresetSummary() {
+  const all = [...document.querySelectorAll('input[name="preset"]')];
+  const picked = all.filter(el => el.checked);
+  document.getElementById("presetsCount").textContent = `${all.length} available, ${picked.length} selected`;
+  document.getElementById("presetsPicked").textContent = picked.map(el => el.dataset.name).join(", ");
+  document.getElementById("presetsClear").hidden = !picked.length;
+}
+document.getElementById("presetsList").addEventListener("change", updatePresetSummary);
+document.getElementById("presetsClear").addEventListener("click", () => {
+  document.querySelectorAll('input[name="preset"]:checked').forEach(el => { el.checked = false; });
+  updatePresetSummary();
+});
+
 async function loadPresets() {
   const res = await fetch("/api/presets");
   const presets = await res.json();
@@ -597,13 +531,14 @@ async function loadPresets() {
   }
   box.innerHTML = presets.map(p => `
     <label class="preset">
-      <input type="checkbox" name="preset" value="${p.file}">
+      <input type="checkbox" name="preset" value="${p.file}" data-name="${p.name.replaceAll('"', "&quot;")}">
       <div>
         <div class="pname">${p.name} <span style="color:var(--muted);font-weight:400">(${p.file})</span></div>
         <div class="psub">${p.summary}</div>
       </div>
     </label>
   `).join("");
+  updatePresetSummary();
 }
 
 document.getElementById("fileInput").addEventListener("change", async (e) => {
@@ -649,13 +584,14 @@ document.getElementById("fileInput").addEventListener("change", async (e) => {
       cowList.innerHTML = seasons.map(s => `
         <div class="preset" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap">
           <div>
-            <div class="pname">${s.name} ${s.active ? '<span style="color:var(--gold);font-size:.8rem">[Active]</span>' : ''}</div>
-            <div class="psub">Dungeon ${s.dungeon_id} · Boss Lv. <strong>${s.cleared_level}</strong> cleared (Unlocked Lv. ${s.max_level}) · Best Score: ${Number(s.best_score).toLocaleString()}</div>
+            <div class="pname">${s.boss} <span style="color:var(--muted);font-weight:normal">${s.name}</span> ${s.active ? '<span style="color:var(--gold);font-size:.8rem">[Last played]</span>' : ''}</div>
+            <div class="psub">Lv. <strong>${s.cleared_level}</strong> cleared · Best score ${Number(s.best_score).toLocaleString()}</div>
+            ${s.rank ? `<div class="psub">Pays rank ${s.rank}: ${s.rewards.join(", ")}</div>` : ""}
           </div>
           <select class="cow-action" data-dungeon="${s.dungeon_id}" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#140711;color:var(--text);font-size:.85rem">
             <option value="">Keep as-is</option>
-            <option value="end">End Season &amp; Claim Rewards</option>
-            <option value="reset">Reset to Lv.1 Only</option>
+            ${s.rank ? '<option value="end">End season and claim rewards</option>' : ""}
+            <option value="reset">Reset to Lv.1 only</option>
           </select>
         </div>
       `).join("");
