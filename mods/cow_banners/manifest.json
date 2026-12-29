@@ -1,0 +1,74 @@
+[
+  {
+    "num": 1,
+    "area_id": 7100,
+    "boss_name": "Morgana",
+    "event_name": "The Empress from Beyond",
+    "filename": "event_cow_01_7100.png",
+    "game_path": "native/en/sd/area/event_cow_01_7100.png",
+    "size": [
+      640,
+      240
+    ]
+  },
+  {
+    "num": 2,
+    "area_id": 7101,
+    "boss_name": "Osta",
+    "event_name": "Dragon from Across Time",
+    "filename": "event_cow_02_7101.png",
+    "game_path": "native/en/sd/area/event_cow_02_7101.png",
+    "size": [
+      640,
+      240
+    ]
+  },
+  {
+    "num": 3,
+    "area_id": 7102,
+    "boss_name": "Kyros",
+    "event_name": "Brawler from Another World",
+    "filename": "event_cow_03_7102.png",
+    "game_path": "native/en/sd/area/event_cow_03_7102.png",
+    "size": [
+      640,
+      240
+    ]
+  },
+  {
+    "num": 4,
+    "area_id": 7103,
+    "boss_name": "Morturrim",
+    "event_name": "Tower of Unknown Origin",
+    "filename": "event_cow_04_7103.png",
+    "game_path": "native/en/sd/area/event_cow_04_7103.png",
+    "size": [
+      640,
+      240
+    ]
+  },
+  {
+    "num": 5,
+    "area_id": 7104,
+    "boss_name": "Treshen",
+    "event_name": "Hydra of Unknown Origin",
+    "filename": "event_cow_05_7104.png",
+    "game_path": "native/en/sd/area/event_cow_05_7104.png",
+    "size": [
+      640,
+      240
+    ]
+  },
+  {
+    "num": 34,
+    "area_id": 9528,
+    "boss_name": "Mechiron",
+    "event_name": "Centaur of Unknown Origin",
+    "filename": "event_cow_34_9528.png",
+    "game_path": "native/en/sd/area/event_cow_34_9528.png",
+    "size": [
+      640,
+      240
+    ]
+  }
+]
