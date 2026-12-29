@@ -242,6 +242,34 @@
     "scale": 0.95
   },
   {
+    "num": 19,
+    "area_id": 9513,
+    "boss_name": "Hei'er",
+    "event_name": "Hare of Unknown Origin",
+    "filename": "event_cow_19_9513.png",
+    "game_path": "native/en/sd/area/event_cow_19_9513.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 5.0,
+    "scale": 0.95
+  },
+  {
+    "num": 20,
+    "area_id": 9514,
+    "boss_name": "Selachimoth",
+    "event_name": "Moth of Unknown Origin",
+    "filename": "event_cow_20_9514.png",
+    "game_path": "native/en/sd/area/event_cow_20_9514.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.0,
+    "scale": 0.95
+  },
+  {
     "num": 21,
     "area_id": 9515,
     "boss_name": "Nabunoga",
@@ -256,6 +284,146 @@
     "scale": 0.95
   },
   {
+    "num": 22,
+    "area_id": 9516,
+    "boss_name": "Mimikres",
+    "event_name": "Moon of Unknown Origin",
+    "filename": "event_cow_22_9516.png",
+    "game_path": "native/en/sd/area/event_cow_22_9516.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 8.5,
+    "scale": 0.95
+  },
+  {
+    "num": 23,
+    "area_id": 9517,
+    "boss_name": "Beowolf",
+    "event_name": "Wolf of Unknown Origin",
+    "filename": "event_cow_23_9517.png",
+    "game_path": "native/en/sd/area/event_cow_23_9517.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 8.0,
+    "scale": 0.92
+  },
+  {
+    "num": 24,
+    "area_id": 9518,
+    "boss_name": "Eithne",
+    "event_name": "Dark Swordswoman from Beyond",
+    "filename": "event_cow_24_9518.png",
+    "game_path": "native/en/sd/area/event_cow_24_9518.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.5,
+    "scale": 0.92
+  },
+  {
+    "num": 25,
+    "area_id": 9519,
+    "boss_name": "Podarge",
+    "event_name": "Harpy of Unknown Origin",
+    "filename": "event_cow_25_9519.png",
+    "game_path": "native/en/sd/area/event_cow_25_9519.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 7.0,
+    "scale": 0.92
+  },
+  {
+    "num": 26,
+    "area_id": 9520,
+    "boss_name": "Cyber Osta",
+    "event_name": "Metal Dragon from Across Time",
+    "filename": "event_cow_26_9520.png",
+    "game_path": "native/en/sd/area/event_cow_26_9520.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 3.5,
+    "scale": 0.88
+  },
+  {
+    "num": 27,
+    "area_id": 9521,
+    "boss_name": "Anthemoessa",
+    "event_name": "Songstress of Unknown Origin",
+    "filename": "event_cow_27_9521.png",
+    "game_path": "native/en/sd/area/event_cow_27_9521.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": -3.0,
+    "scale": 0.92
+  },
+  {
+    "num": 28,
+    "area_id": 9522,
+    "boss_name": "Inugami",
+    "event_name": "Dog Spirit of Unknown Origin",
+    "filename": "event_cow_28_9522.png",
+    "game_path": "native/en/sd/area/event_cow_28_9522.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 5.0,
+    "scale": 0.95
+  },
+  {
+    "num": 29,
+    "area_id": 9523,
+    "boss_name": "Lynx XO-5",
+    "event_name": "Warmachine of Unknown Origin",
+    "filename": "event_cow_29_9523.png",
+    "game_path": "native/en/sd/area/event_cow_29_9523.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 11.0,
+    "scale": 0.9
+  },
+  {
+    "num": 32,
+    "area_id": 9526,
+    "boss_name": "Helion",
+    "event_name": "Sun Dragon of Unknown Origin",
+    "filename": "event_cow_32_9526.png",
+    "game_path": "native/en/sd/area/event_cow_32_9526.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 4.0,
+    "scale": 0.86
+  },
+  {
+    "num": 33,
+    "area_id": 9527,
+    "boss_name": "Thalassa",
+    "event_name": "Sea Serpent of Unknown Origin",
+    "filename": "event_cow_33_9527.png",
+    "game_path": "native/en/sd/area/event_cow_33_9527.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 5.0,
+    "scale": 0.95
+  },
+  {
     "num": 34,
     "area_id": 9528,
     "boss_name": "Mechiron",
@@ -266,5 +434,19 @@
       640,
       240
     ]
+  },
+  {
+    "num": 35,
+    "area_id": 9529,
+    "boss_name": "Kag-Drekas",
+    "event_name": "Evil Deity of Unknown Origin",
+    "filename": "event_cow_35_9529.png",
+    "game_path": "native/en/sd/area/event_cow_35_9529.png",
+    "size": [
+      640,
+      240
+    ],
+    "over": 5.0,
+    "scale": 0.92
   }
 ]
