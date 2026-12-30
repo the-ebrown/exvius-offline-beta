@@ -275,6 +275,12 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
   - `scripts/patch_clash_options.py` adds Aldhibah's missing challenge option 8004. The options screen only scrolls right with an even number of options; with 7 the last one covered the Party button.
   - `scripts/patch_native_clash_layout.py` (part of every build) puts Help in the place of Ranking Details.
   - `rebase_data.py` runs none of these: on a new release, run them again by hand.
+  - The folder banner is `mods/cow_banners/cow_base_banner.png`; `patch_clash_banners.py` copies it too. One Memory Fragment shop uses the same picture. A second version of Morturrim is kept in `mods/cow_banners/alternates`.
+- Soul Palace Eltira (area 910, "tower", party type 6). In the fixes post, `house_rules/09-fixes.html`. **App and data belong together**: with only one of them the tower still crashes.
+  - `scripts/patch_native_tower_espers.py` (part of every build) sends the tower parties' espers (`vDh8zIR7`) and gear (`UR9Ng3wk`), which Elvlin's server leaves out.
+  - `scripts/patch_tower_battle_art.py` adds eight missing `battle_tower_*` pictures to `Ver162_resources_tutorial.cpk`.
+  - `scripts/patch_tower_texts.py` adds nine missing texts to `Ver264_0ThfQQWd.dat` and `Ver265_0ThfQQWd.dat`, the table with all interface texts. `mst_text.bin` doesn't hold that table.
+  - `rebase_data.py` runs neither data script: if a release ships one of these files, run them again on the new copy.
 - World of Visions scoring and rewards. Post: `house_rules/14-world-of-visions.html`.
   - `scripts/patch_event_scoring.py` gives events their original points and reward list (in `custom-rules.apk`; **run it after `build_notices.py`**, `rebase_data.py` does). It needs an app with `scripts/patch_native_event_scoring.py` (part of every build), which reads the points per area. Sources are the "Scoring Rules" on the Exvius Wiki.
   - `scripts/patch_event_drops.py` gives the bosses of seven events their missing materials, medals and fragments (also in `custom-rules.apk`, also **after `build_notices.py`**; `rebase_data.py` runs it). Match battles by boss name: the wiki numbers some differently.
