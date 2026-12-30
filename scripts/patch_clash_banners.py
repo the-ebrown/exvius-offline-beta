@@ -3,7 +3,8 @@
 
 All 35 Clashes share event_clash_of_wills.png. Each has its own entry in three lists in Elvlin's game-assets.apk;
 this puts copies with our file names in custom-rules.apk (files there replace his) and adds the pictures.
-Only the events in mods/cow_banners/manifest.json change, so a partial set works. Run it after
+Only the events in mods/cow_banners/manifest.json change, so a partial set works. The folder keeps the shared name, with
+our own picture (cow_base_banner.png). Run it after
 patch_event_scoring.py, which writes one of the same lists.
 
   python3 scripts/patch_clash_banners.py --game-assets game-assets.apk --out mods/custom-r26
@@ -22,7 +23,16 @@ from patch_event_scoring import newest_assets
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "mods" / "cow_banners"
 SHARED = "event_clash_of_wills.png"
+FOLDER = ART / "cow_base_banner.png"
 ARCHIVE, EVENT_ART, TREE = (f"assets/rules/{n}.json" for n in ("event_archive", "event_art", "event_banner_tree"))
+
+
+def check_picture(path: Path) -> bytes:
+    data = path.read_bytes()
+    # PNG header: size, 8 bits a channel, colour type 6 (RGBA)
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">IIBB", data[16:26]) != (640, 240, 8, 6):
+        raise SystemExit(f"{path.name}: must be a 640x240 PNG with transparency")
+    return data
 
 
 def load_banners() -> dict:
@@ -35,10 +45,7 @@ def load_banners() -> dict:
             raise SystemExit(f"{name}: number or event name does not match mods/clash/bosses.json ({boss})")
         source, inside = ART / name, ART / "headers" / f"header_{m['num']:02d}.png"
         for path in (source, inside):
-            data = path.read_bytes()
-            # PNG header: size, 8 bits a channel, colour type 6 (RGBA)
-            if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">IIBB", data[16:26]) != (640, 240, 8, 6):
-                raise SystemExit(f"{path.name}: must be a 640x240 PNG with transparency")
+            data = check_picture(path)
         # "file" is the banner in the list, "inside" the picture on the opened event's own screen
         banners[area] = {"file": name, "source": source, "inside": name[:-4] + "_in.png", "inside_source": inside,
                          "data": data, "num": m["num"], "boss": m["boss_name"]}
@@ -94,6 +101,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True, help="data pack folder that already has custom-rules.apk")
     args = ap.parse_args()
     banners = load_banners()
+    check_picture(FOLDER)
     overlay = args.out / "static/client/custom-rules.apk"
 
     with zipfile.ZipFile(overlay) as z:
@@ -126,6 +134,7 @@ def main() -> None:
 
     folder = args.out / "native/en/sd/area"
     folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(FOLDER, folder / SHARED)
     for b in banners.values():
         shutil.copyfile(b["source"], folder / b["file"])
         shutil.copyfile(b["inside_source"], folder / b["inside"])
