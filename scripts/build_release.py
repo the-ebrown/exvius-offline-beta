@@ -534,6 +534,11 @@ def patch_clash_step(lib: Path, cfg: dict) -> None:
     patch_native_clash.apply(lib)
 
 
+def patch_end_season(work_dir: Path) -> None:
+    import build_java
+    build_java.patch_smali(work_dir)
+
+
 def patch_clash_layout_step(lib: Path, cfg: dict) -> None:
     import patch_native_clash_layout
     patch_native_clash_layout.apply(lib)
@@ -584,7 +589,7 @@ def patch_tower_espers_step(lib: Path, cfg: dict) -> None:
 NATIVE_PATCHES = [
     ("Chain rules (same unit, spark)", patch_chain_rules_step),
     ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
-    ("Clash of Wills Help button in place of Ranking Details", patch_clash_layout_step),
+    ("Clash of Wills End Season button, Help in the top row", patch_clash_layout_step),
     ("Colosseum 250 points per win", patch_colosseum_step),
     ("EXVIUS Points rewards repeat every 300", patch_exvius_points_step),
     ("Notices posts in every tab", patch_notice_tabs_step),
@@ -619,6 +624,7 @@ def cmd_check(args: argparse.Namespace) -> None:
         ("Icons", lambda: generate_icons(work_dir, cfg)),
         ("Smali overrides", lambda: apply_smali_overrides(work_dir)),
         ("Custom friends and single-launch updates", lambda: patch_friend_ex(work_dir)),
+        ("End Season window", lambda: patch_end_season(work_dir)),
         *((name, lambda step=step: step(lib, cfg)) for name, step in NATIVE_PATCHES),
     ]
     results = []
@@ -683,6 +689,7 @@ def cmd_build(args: argparse.Namespace) -> Path:
     apply_smali_overrides(work_dir)
     patch_friend_ex(work_dir)
     sys.path.insert(0, str(ROOT / "scripts"))
+    patch_end_season(work_dir)
     for _, step in NATIVE_PATCHES:
         step(work_dir / "lib" / "arm64-v8a" / "libgame.so", cfg)
 
@@ -706,6 +713,9 @@ def cmd_build(args: argparse.Namespace) -> Path:
         ],
         check=True,
     )
+
+    import build_java
+    build_java.add_code(unsigned_apk)
 
     print("\n[4/5] Page-aligning (zipalign) and signing APK (v1/v2/v3)...")
     if aligned_apk.exists():

@@ -273,7 +273,11 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
   - `scripts/patch_clash_forms.py` gives each boss its evolved form on tier 5 (levels 80-99), like the preview. Looks only. **Run it after `patch_event_drops.py`**, which puts the battle list in `custom-rules.apk`.
   - `scripts/patch_clash_placement.py` puts Aldhibah's base form in its place: his layout file in `Ver87_monster_sg_common.cpk` was off. Adds that 17 MB archive to the pack.
   - `scripts/patch_clash_options.py` adds Aldhibah's missing challenge option 8004. The options screen only scrolls right with an even number of options; with 7 the last one covered the Party button.
-  - `scripts/patch_native_clash_layout.py` (part of every build) puts Help in the place of Ranking Details.
+  - End Season: ends the season of the boss on screen, inside the game. Same rules as the save tool (`scripts/clash_seasons.py`, `mods/clash/season_rewards.json`).
+    - `scripts/patch_native_clash_layout.py` (part of every build) turns Ranking Details into End Season, puts Help in the top row and moves this screen's title bar left. The bar is drawn in front of the buttons, so nothing can sit on top of it.
+    - A tap calls `LocalGameBridge.clashSeason()`. The window and the save change are our own Java code in `java/src`; `scripts/build_java.py` (part of every build) compiles it and adds it as one more `classesN.dex`. `java/stubs` has outlines of the Android and app classes it uses. The save swap and restart are Elvlin's import (`SaveSlots`, `SaveTransferActivity`), which keeps a recovery copy.
+    - **Change the rules in both places** (`ClashRules.java` and `clash_seasons.py`), then run `scripts/test_clash_season.py` on a save: both must give the same result.
+    - `scripts/patch_clash_season_button.py` puts the button's picture in `Ver202_resources.cpk`. Without that data the button still shows "Ranking Details". On a new release that ships this archive, run it again on that copy.
   - `rebase_data.py` runs none of these: on a new release, run them again by hand.
   - The folder banner is `mods/cow_banners/cow_base_banner.png`; `patch_clash_banners.py` copies it too. One Memory Fragment shop uses the same picture. A second version of Morturrim is kept in `mods/cow_banners/alternates`.
 - Soul Palace Eltira (area 910, "tower", party type 6). In the fixes post, `house_rules/09-fixes.html`. **App and data belong together**: with only one of them the tower still crashes.
