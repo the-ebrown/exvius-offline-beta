@@ -24,3 +24,9 @@ save/Exvius Custom-*.zip
 
 # Local proprietary font (do not redistribute on public GitHub)
 branding/HelveticaNeue.ttf
+
+# Clash of Wills art: replaced versions, reference pictures and finished work lists stay local
+mods/cow_banners/art/before_redo/
+mods/cow_banners/refs/
+mods/cow_banners/REMAINING.md
+mods/cow_banners/roster_35.json
