@@ -168,6 +168,10 @@ class Release:
         source = self.collect([EN + r"Ver264_0ThfQQWd\.dat", EN + r"Ver265_0ThfQQWd\.dat"], "flat")
         self.script("patch_tower_texts.py", "--tables", *sorted(source.iterdir()), "--out", folder)
 
+    def event_summons(self, folder: Path) -> None:
+        art = self.collect([rf"native/en/sd/area/event_{a}\.png" for a in (1018, 1033, 1046, 1056, 1108)], "flat")
+        self.script("patch_event_summons.py", "--game-assets", self.assets(), "--area-art", art, "--out", folder)
+
     def abyss(self, folder: Path) -> None:
         name = "event_dark_visions_abyss.png"
         (folder / "native/en/sd/area").mkdir(parents=True)
@@ -175,6 +179,7 @@ class Release:
 
     def run_all(self) -> None:
         posts, drops, gear = "Posts and friends", "World of Visions boss drops", "Boost Skills, gear bonuses, chain badges"
+        forms = "Clash: evolved forms"
         self.step(gear, self.abilities)
         self.step("Older units' NV+ and EX Bonus", self.units, (gear,))
         self.step("Event unit bonuses", self.bonuses, (gear,))
@@ -198,8 +203,9 @@ class Release:
         self.step("Dark Visions Abyss banner", self.abyss)
         self.step("Clash: banners", lambda folder: self.script(
             "patch_clash_banners.py", "--game-assets", self.assets(), "--out", folder), (posts,))
-        self.step("Clash: evolved forms", lambda folder: self.script(
+        self.step(forms, lambda folder: self.script(
             "patch_clash_forms.py", "--overlay", folder / OVERLAY), (drops, posts))
+        self.step("Event coin summons", self.event_summons, (posts, drops, forms))
         self.step("Clash: rewards and gambits", self.on_files("patch_clash_tables.py", [
             *(rf"native/mst/{V}{s}\.dat" for s in ("a46f3a95", "RU2MH9o5", "SuM2XA05")),
             *(MST + n + r"\.ndjson" for n in ("F_TFA_GAMBIT_EVENT_MST", "F_SUMALLY_REWARD_MST", "F_EMBLEM_ITEM_MST"))]))
