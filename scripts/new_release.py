@@ -187,6 +187,7 @@ class Release:
         self.step("Summon odds", self.on_overlay("patch_summon_odds.py"), (posts,))
         self.step("World of Visions points", self.on_overlay("patch_event_scoring.py"), (posts,))
         self.step(drops, self.on_overlay("patch_event_drops.py"), (posts,))
+        self.step("Steel Castle coins and shop", self.on_overlay("patch_steel_castle.py"), (posts, drops))
         self.step("World of Visions ranking rewards", self.on_files("patch_event_ranking.py", [
             rf"native/mst/{V}Snj41EiQ\.dat", rf"native/mst/{V}RU2MH9o5\.dat", MST + r"F_SEASON_EVENT_REWARD_MST\.ndjson",
             *(TEXT + n + r"\.ndjson" for n in ("F_TEXT_ITEM_NAME", "F_TEXT_EMBLEM", "F_TEXT_RECIPE_BOOK_NAME"))]))
@@ -200,6 +201,8 @@ class Release:
         self.step("Fragment trials: Repeat", self.on_files("patch_fragment_repeat.py", [
             rf"native/mst/{V}7s4egUBN\.dat", MST + r"F_RULE_MST\.ndjson",
             rf"{EN}{V}dhR7sSxt\.dat", TEXT + r"F_TEXT_BATTLE_SCRIPT\.ndjson"]))
+        self.step("Banner table: Steel Castle shop, Season 5 points pages", self.on_files("patch_banner_table.py", [
+            rf"native/mst/{V}oB0YVw67\.dat", r"native/mst/oB0YVw67\.i", MST + r"F_BANNER_MST\.ndjson"]))
         self.step("Dark Visions Abyss banner", self.abyss)
         self.step("Clash: banners", lambda folder: self.script(
             "patch_clash_banners.py", "--game-assets", self.assets(), "--out", folder), (posts,))
