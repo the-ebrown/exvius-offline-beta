@@ -589,6 +589,11 @@ def patch_tower_espers_step(lib: Path, cfg: dict) -> None:
     patch_native_tower_espers.apply(lib)
 
 
+def patch_friend_points_step(lib: Path, cfg: dict) -> None:
+    import patch_native_friend_points
+    patch_native_friend_points.apply(lib)
+
+
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
 NATIVE_PATCHES = [
@@ -604,6 +609,7 @@ NATIVE_PATCHES = [
     ("World of Visions pays every event's unit bonuses", patch_event_bonus_step),
     ("World of Visions screens follow the event you open", patch_event_switch_step),
     ("Tower battles (Soul Palace) get their espers and gear", patch_tower_espers_step),
+    ("Friend Points (+10 FP with friend unit in all modes)", patch_friend_points_step),
 ]
 
 
