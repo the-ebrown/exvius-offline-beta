@@ -1,0 +1,289 @@
+{
+ "about": "Coin summons for scripts/patch_event_summons.py. Prizes, costs and coin drops: Exvius Wiki. Shares (percent) and counts: our estimates.",
+ "common": {
+  "pots": [
+   { "kind": "unit", "id": 900000301 },
+   { "kind": "unit", "id": 900001301 },
+   { "kind": "unit", "id": 900002301 },
+   { "kind": "unit", "id": 900003301 },
+   { "kind": "unit", "id": 900004301 },
+   { "kind": "unit", "id": 900005301 },
+   { "kind": "unit", "id": 905000104 }
+  ],
+  "supercites": [
+   { "kind": "item", "id": 107002700, "count": 1 },
+   { "kind": "item", "id": 107002800, "count": 1 },
+   { "kind": "item", "id": 107002900, "count": 1 },
+   { "kind": "item", "id": 107003000, "count": 1 },
+   { "kind": "item", "id": 107003100, "count": 1 },
+   { "kind": "item", "id": 107003200, "count": 1 },
+   { "kind": "item", "id": 107003300, "count": 1 },
+   { "kind": "item", "id": 107003400, "count": 1 }
+  ],
+  "magicites": [
+   { "kind": "item", "id": 107001100, "count": 1 },
+   { "kind": "item", "id": 107001200, "count": 1 },
+   { "kind": "item", "id": 107001300, "count": 1 },
+   { "kind": "item", "id": 107001400, "count": 1 },
+   { "kind": "item", "id": 107001500, "count": 1 },
+   { "kind": "item", "id": 107002100, "count": 1 },
+   { "kind": "item", "id": 107002200, "count": 1 },
+   { "kind": "item", "id": 107002300, "count": 1 },
+   { "kind": "item", "id": 107001600, "count": 1 },
+   { "kind": "item", "id": 107001700, "count": 1 },
+   { "kind": "item", "id": 107001800, "count": 1 },
+   { "kind": "item", "id": 107001900, "count": 1 },
+   { "kind": "item", "id": 107002000, "count": 1 },
+   { "kind": "item", "id": 107002400, "count": 1 },
+   { "kind": "item", "id": 107002500, "count": 1 },
+   { "kind": "item", "id": 107002600, "count": 1 }
+  ],
+  "trust5": [
+   { "id": 904000104, "trust": 50, "name": "Trust Moogle (5% All)" }
+  ]
+ },
+ "events": [
+  {
+   "area": 1108,
+   "name": "Yearning for Peace",
+   "season": "season2",
+   "release": "2019-02-08",
+   "wiki": "https://exvius.fandom.com/wiki/Yearning_For_Peace",
+   "coin": 1209000931,
+   "cost": 100,
+   "batch": 100,
+   "prizes": [
+    {
+     "what": "Bronze Ingot",
+     "share": 30,
+     "rows": [
+      { "kind": "item", "id": 1209000932, "count": 5 }
+     ]
+    },
+    {
+     "what": "Silver Ingot",
+     "share": 20,
+     "rows": [
+      { "kind": "item", "id": 1209000933, "count": 3 }
+     ]
+    },
+    {
+     "what": "Golden Ingot",
+     "share": 10,
+     "rows": [
+      { "kind": "item", "id": 1209000934, "count": 2 }
+     ]
+    },
+    { "use": "magicites", "share": 22 },
+    {
+     "what": "Gil Snappers and Minituars",
+     "share": 10,
+     "rows": [
+      { "kind": "unit", "id": 900010301 },
+      { "kind": "unit", "id": 900010401 },
+      { "kind": "unit", "id": 900020301 },
+      { "kind": "unit", "id": 900020401 }
+     ]
+    },
+    {
+     "what": "Trust Moogles of the event's units; 5% is an estimate",
+     "share": 7,
+     "rows": [
+      { "id": 904000103, "trust": 50, "name": "Qin Moogle (5%)", "for": "21:1100000238" },
+      { "id": 904000103, "trust": 50, "name": "Bai Hu & Zhu Que Moogle (5%)", "for": "22:1500000094" },
+      { "id": 904000103, "trust": 50, "name": "Chow Moogle (5%)", "for": "21:1100000139" },
+      { "id": 904000103, "trust": 50, "name": "Ang Moogle (5%)", "for": "21:1100000133" },
+      { "id": 904000103, "trust": 50, "name": "Yun Moogle (5%)", "for": "21:1100000044" },
+      { "id": 904000103, "trust": 50, "name": "Yan Moogle (5%)", "for": "21:1100000138" },
+      { "id": 904000103, "trust": 50, "name": "Ling Moogle (5%)", "for": "21:1100000045" }
+     ]
+    },
+    {
+     "what": "ultra rare",
+     "share": 1,
+     "rows": [
+      { "id": 904000101, "trust": 10, "name": "Trust Moogle (1% All)" },
+      { "id": 904000104, "trust": 50, "name": "Trust Moogle (5% All)" },
+      { "id": 904000105, "trust": 100, "name": "Trust Moogle (10% All)" },
+      { "kind": "ticket", "id": 70 }
+     ]
+    }
+   ],
+   "battles": [
+    { "first": 2, "boss": "Nian Beast", "coins": 100 },
+    { "first": 3, "boss": "Nian Beast", "coins": 195 },
+    { "first": 4, "boss": "Great Nian Beast", "coins": 290 },
+    { "first": 5, "boss": "Great Nian Beast", "coins": 410 },
+    { "first": 6, "boss": "Bakuya", "coins": 680 }
+   ]
+  },
+  {
+   "area": 1018,
+   "name": "Training with Elena",
+   "season": "season3",
+   "release": "2020-09-24",
+   "wiki": "https://exvius.fandom.com/wiki/Training_with_Elena",
+   "coin": 1209001241,
+   "cost": 400,
+   "batch": 200,
+   "prizes": [
+    {
+     "what": "crafting material",
+     "share": 32,
+     "rows": [
+      { "kind": "item", "id": 1209001240, "count": 3 }
+     ]
+    },
+    { "use": "supercites", "share": 28 },
+    {
+     "what": "Gil Snappers and Minituars",
+     "share": 24,
+     "rows": [
+      { "kind": "unit", "id": 900010401 },
+      { "kind": "unit", "id": 900010501 },
+      { "kind": "unit", "id": 900020401 },
+      { "kind": "unit", "id": 900020401, "level": 60 }
+     ]
+    },
+    { "use": "pots", "share": 14 },
+    { "use": "trust5", "share": 2 }
+   ],
+   "battles": [
+    { "first": 1, "boss": "Starlight Elena", "coins": 250 },
+    { "first": 2, "boss": "Starlight Elena", "coins": 425 },
+    { "first": 3, "boss": "Starlight Elena", "coins": 550 },
+    { "first": 4, "last": 17, "boss": "King Golden Bomb", "coins": 1000 }
+   ]
+  },
+  {
+   "area": 1033,
+   "name": "Curse of the Tree Demon",
+   "season": "season3",
+   "release": "2020-10-22",
+   "wiki": "https://exvius.fandom.com/wiki/Curse_of_the_Tree_Demon",
+   "coin": 1209001278,
+   "cost": 400,
+   "batch": 200,
+   "prizes": [
+    {
+     "what": "crafting material",
+     "share": 32,
+     "rows": [
+      { "kind": "item", "id": 1209001277, "count": 3 }
+     ]
+    },
+    { "use": "supercites", "share": 28 },
+    {
+     "what": "Gil Snappers and Minituars",
+     "share": 24,
+     "rows": [
+      { "kind": "unit", "id": 900010501 },
+      { "kind": "unit", "id": 900020301 },
+      { "kind": "unit", "id": 900020401 },
+      { "kind": "unit", "id": 900020401, "level": 60 }
+     ]
+    },
+    { "use": "pots", "share": 14 },
+    { "use": "trust5", "share": 2 }
+   ],
+   "battles": [
+    { "first": 9, "boss": "Onmyoji", "coins": 250 },
+    { "first": 10, "boss": "Onmyoji", "coins": 425 },
+    { "first": 11, "boss": "Onmyoji", "coins": 550 },
+    { "first": 12, "last": 25, "boss": "King Golden Bomb", "coins": 1000 }
+   ]
+  },
+  {
+   "area": 1046,
+   "name": "Cattle-clysmic Beginnings",
+   "season": "season3",
+   "release": "2021-02-11",
+   "wiki": "https://exvius.fandom.com/wiki/Cattle-clysmic_Beginnings",
+   "coin": 1209001322,
+   "cost": 400,
+   "batch": 200,
+   "prizes": [
+    {
+     "what": "crafting material",
+     "share": 32,
+     "rows": [
+      { "kind": "item", "id": 1209001323, "count": 3 }
+     ]
+    },
+    { "use": "supercites", "share": 28 },
+    {
+     "what": "Gil Snappers and Minituars",
+     "share": 24,
+     "rows": [
+      { "kind": "unit", "id": 900010401 },
+      { "kind": "unit", "id": 900010501 },
+      { "kind": "unit", "id": 900020301 },
+      { "kind": "unit", "id": 900020401 },
+      { "kind": "unit", "id": 900020401, "level": 60 }
+     ]
+    },
+    { "use": "pots", "share": 11 },
+    {
+     "what": "Unit Fragment Exchange Ticket",
+     "share": 3,
+     "rows": [
+      { "kind": "item", "id": 1209001324, "count": 1 }
+     ]
+    },
+    { "use": "trust5", "share": 2 }
+   ],
+   "battles": [
+    { "first": 1, "boss": "Tujin Niu", "coins": 250 },
+    { "first": 2, "boss": "Tujin Niu", "coins": 425 },
+    { "first": 3, "boss": "Tujin Niu", "coins": 550 },
+    { "first": 4, "last": 17, "boss": "King Golden Bomb", "coins": 1000 }
+   ]
+  },
+  {
+   "area": 1056,
+   "name": "Bad Hare Day",
+   "season": "season3",
+   "release": "2021-04-01",
+   "wiki": "https://exvius.fandom.com/wiki/Bad_Hare_Day",
+   "coin": 1209001345,
+   "cost": 400,
+   "batch": 200,
+   "prizes": [
+    {
+     "what": "crafting material",
+     "share": 32,
+     "rows": [
+      { "kind": "item", "id": 1209001346, "count": 3 }
+     ]
+    },
+    { "use": "supercites", "share": 28 },
+    {
+     "what": "Gil Snappers and Minituars",
+     "share": 24,
+     "rows": [
+      { "kind": "unit", "id": 900010401 },
+      { "kind": "unit", "id": 900010501 },
+      { "kind": "unit", "id": 900020301 },
+      { "kind": "unit", "id": 900020401 },
+      { "kind": "unit", "id": 900020401, "level": 60 }
+     ]
+    },
+    { "use": "pots", "share": 11 },
+    {
+     "what": "Unit Fragment Exchange Ticket",
+     "share": 3,
+     "rows": [
+      { "kind": "item", "id": 1209001347, "count": 1 }
+     ]
+    },
+    { "use": "trust5", "share": 2 }
+   ],
+   "battles": [
+    { "first": 1, "boss": "Wizard Wabbit", "coins": 250 },
+    { "first": 2, "boss": "Wizard Wabbit", "coins": 425 },
+    { "first": 3, "boss": "Wizard Wabbit", "coins": 550 },
+    { "first": 4, "last": 17, "boss": "King Golden Bomb", "coins": 1000 }
+   ]
+  }
+ ]
+}
