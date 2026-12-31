@@ -219,22 +219,18 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
 | Kind | What | How it carries over |
 | :--- | :--- | :--- |
 | **APK patches** | Chain rules, Colosseum 250 points, Clash of Wills rules, Boost Skill HP ticks above 2.1B, friends EX+3, custom friends, single-launch updates, branding, aspect ratio, font | `build` applies all of them to whatever upstream APK it is given. Nothing is stored as a patched file. |
-| **Data packs** | Boost Skill bonus abilities, JP base-tier remaps, chain-family badges | Upstream packs replace whole tables, so `rebase_data.py` rebuilds ours on the new tables. |
+| **Data packs** | Boost Skill bonus abilities, JP base-tier remaps, chain-family badges | Upstream packs replace whole tables, so `new_release.py` rebuilds ours on the new tables. |
 
-1. Fetch the release: `git fetch upstream`, then save its APK from `upstream/main:release/` or the GitHub release into `release/`.
-2. **Check every APK patch first.** This builds nothing and lists every patch that no longer applies:
+1. On a new branch, run the one command. It reads Elvlin's newest list, takes the newest copy of every file we change out of his packs (no whole packs; the first run downloads about 600 MB, kept in `.build/upstream`), runs every data script and tries every app patch:
    ```bash
-   python3 scripts/build_release.py check --base-apk release/exvius-offline-v0.2.14-beta.apk
+   python3 scripts/new_release.py --out mods/custom-rNN
    ```
-   If one fails, upstream changed that code. Re-derive that patch; never skip it silently. `chain_rules: []` in `branding/config.json` turns the chain rules off, e.g. if upstream ships its own.
-3. Merge `upstream/main`. In `data/latest.json` and `update/latest.json` keep all of upstream's packs *and* our `custom-*` packs, with our newest pack last.
-4. If the release has new content packs, download them plus the previous ones and rebuild our data pack:
-   ```bash
-   python3 scripts/rebase_data.py --packs exvius-content-r56.zip exvius-content-r57.zip exvius-content-r58.zip \
-     --new exvius-content-r58.zip --out mods/custom-rNN
-   ```
-   It ends with a list of any other files of ours that the release replaces. The three recipe-table files from `custom-r11` (`M9K0SJgR`) held the Daisy cover fix, which upstream has shipped itself since r53, so those can be left alone.
-5. Build with `--version-code` at least upstream's, test on the tablet, then follow Workflows A and B to publish.
+   It changes nothing else and ends with what needs work. `mods/custom-rNN` gets only the files that differ from what players would have without it.
+2. Fix what it reports. A step that failed means upstream changed that table or code: re-derive the patch, never skip it silently. "Look at these by hand" lists files of ours that his release replaces and no script makes again (only `custom-r5`'s banner table has no script). `chain_rules: []` in `branding/config.json` turns the chain rules off, e.g. if upstream ships its own.
+3. Delete the folder and run it again with `--write`: his new packs go in `data/latest.json` and `update/latest.json`, before ours.
+4. Build with `--version-code` at least upstream's and `--base-apk` the app it saved in `release/`, test on the tablet, then follow Workflows A and B to publish.
+
+It also rebuilds a pack after a change in our own scripts, with no new release: then the result has just that change. **A new data script must be added to `run_all` in `new_release.py`.** `scripts/upstream_packs.py PATTERN` shows which packs have a file.
 
 **Adding a new `libgame.so` patch:** write it as its own pattern-matched script that exits if it can't find its spot, then add it to `NATIVE_PATCHES` in `scripts/build_release.py`. `build` and `check` both use that list.
 
@@ -258,14 +254,14 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
 
 - **Every new custom change gets a post.** Posts are `house_rules/*.html` (plain words, a summary line, then tables and bullets). Also add a row to `01-overview.html` with the post's exact title and its tab; `build_notices.py` stops if they don't match.
 - The first line of a post holds its `id` (909501-909599), `switch_index` (1951 and up), title, tag, `tab` (Events, Summons, Campaigns or Important) and UTC date. **Never reuse an id or switch index**: saves remember which posts were read.
-- `scripts/build_notices.py` adds them to Elvlin's posts and writes `static/client/custom-rules.apk` (which also holds the custom friends). It is data only, no app build. `rebase_data.py` runs it for each new Elvlin release; without that, our copy would hide his newer posts.
+- `scripts/build_notices.py` adds them to Elvlin's posts and writes `static/client/custom-rules.apk` (which also holds the custom friends). It is data only, no app build. `new_release.py` runs it for each new Elvlin release; without that, our copy would hide his newer posts.
 - `scripts/patch_native_notice_tabs.py` (part of every build) makes the server use the `tab` of each post in the `important` list, and the game sort them: our posts all stay in that list. On an app without it they all show in Important. Posts in the `entries` list always show in Change Log. Release the posts together with an app that has the patch.
 - `patch_web_pages` in `build_release.py` keeps post pages inside the centered 9:16 frame.
 - Gear bonuses: `scripts/patch_gear_bonuses.py`, with the matching table in `house_rules/02-gear.html`.
-- Summon odds: `scripts/patch_summon_odds.py` doubles the featured units' odds on Lapis summons and adds the changed summon files to `custom-rules.apk`. **Always run it after `build_notices.py`**, which writes that file from scratch; `rebase_data.py` does both. Post: `house_rules/10-summon-odds.html`.
-- Older units' NV+ forms and EX Bonus: `scripts/patch_unit_upgrades.py` (needs `patch_gear_bonuses.py`'s ability table as the newest `--base`, and the unit art archives). Post: `house_rules/11-older-units.html`. `rebase_data.py` runs it; the archives come from the packs or from `--art` (Elvlin's `overwrite-repair-2` pack has the newest ones so far).
+- Summon odds: `scripts/patch_summon_odds.py` doubles the featured units' odds on Lapis summons and adds the changed summon files to `custom-rules.apk`. **Always run it after `build_notices.py`**, which writes that file from scratch; `new_release.py` does both. Post: `house_rules/10-summon-odds.html`.
+- Older units' NV+ forms and EX Bonus: `scripts/patch_unit_upgrades.py` (needs `patch_gear_bonuses.py`'s ability table as the newest `--base`, and the unit art archives). Post: `house_rules/11-older-units.html`. `new_release.py` runs it and gets the archives.
 - Multi-touch in battle: `scripts/patch_native_multitouch.py` (part of every build). Units launch when a finger lands, not when it lifts, once two fingers are down; one finger alone still launches on lift, because only then can the game tell a tap from a swipe. Post: `house_rules/12-multi-touch.html`.
-- Memory Fragment shops: `scripts/patch_fragment_shops.py` lists 13 World of Visions shops on Shop > Exchanges (data; banners in `branding/fragment-shops`), and `scripts/patch_native_fragment_shops.py` (part of every build) shows a shop only while the player holds its fragments. **Release both together**: with an older app all 13 are always listed. No event gives the fragments of Exalted Foes or Guiding the Emblem of Roto, so the post names 11. `rebase_data.py` doesn't run the data script; when a new release ships `Ver269_FxLAYGHn.dat` it lists the file, and the script has to be run again on the new copy. Post: `house_rules/13-fragment-shops.html`.
+- Memory Fragment shops: `scripts/patch_fragment_shops.py` lists 13 World of Visions shops on Shop > Exchanges (data; banners in `branding/fragment-shops`), and `scripts/patch_native_fragment_shops.py` (part of every build) shows a shop only while the player holds its fragments. **Release both together**: with an older app all 13 are always listed. No event gives the fragments of Exalted Foes or Guiding the Emblem of Roto, so the post names 11. Post: `house_rules/13-fragment-shops.html`.
 - Clash of Wills. Post: `house_rules/07-clash.html`.
   - Banners: `scripts/draw_clash_banners.py` makes the list banner and the event picture from one piece of art; each boss's `--over` and `--scale` are in `mods/cow_banners/manifest.json`. `scripts/patch_clash_banners.py` adds them to `custom-rules.apk`, on a copy without banners, so **run it after `build_notices.py`** and the other scripts that write that file.
   - `scripts/patch_clash_tables.py` gives each boss its own ranking list and gambits. Run it on unpatched tables only.
@@ -277,20 +273,21 @@ Our changes come in two kinds, and both have to be re-applied to each new releas
     - `scripts/patch_native_clash_layout.py` (part of every build) turns Ranking Details into End Season, puts Help in the top row and moves this screen's title bar left. The bar is drawn in front of the buttons, so nothing can sit on top of it.
     - A tap calls `LocalGameBridge.clashSeason()`. The window and the save change are our own Java code in `java/src`; `scripts/build_java.py` (part of every build) compiles it and adds it as one more `classesN.dex`. `java/stubs` has outlines of the Android and app classes it uses. The save swap and restart are Elvlin's import (`SaveSlots`, `SaveTransferActivity`), which keeps a recovery copy.
     - **Change the rules in both places** (`ClashRules.java` and `clash_seasons.py`), then run `scripts/test_clash_season.py` on a save: both must give the same result.
-    - `scripts/patch_clash_season_button.py` puts the button's picture in `Ver202_resources.cpk`. Without that data the button still shows "Ranking Details". On a new release that ships this archive, run it again on that copy.
-  - `rebase_data.py` runs none of these: on a new release, run them again by hand.
+    - `scripts/patch_clash_season_button.py` puts the button's picture in `Ver202_resources.cpk`. Without that data the button still shows "Ranking Details".
   - The folder banner is `mods/cow_banners/cow_base_banner.png`; `patch_clash_banners.py` copies it too. One Memory Fragment shop uses the same picture. A second version of Morturrim is kept in `mods/cow_banners/alternates`.
 - Soul Palace Eltira (area 910, "tower", party type 6). In the fixes post, `house_rules/09-fixes.html`. **App and data belong together**: with only one of them the tower still crashes.
   - `scripts/patch_native_tower_espers.py` (part of every build) sends the tower parties' espers (`vDh8zIR7`) and gear (`UR9Ng3wk`), which Elvlin's server leaves out.
   - `scripts/patch_tower_battle_art.py` adds eight missing `battle_tower_*` pictures to `Ver162_resources_tutorial.cpk`.
   - `scripts/patch_tower_texts.py` adds nine missing texts to `Ver264_0ThfQQWd.dat` and `Ver265_0ThfQQWd.dat`, the table with all interface texts. `mst_text.bin` doesn't hold that table.
-  - `rebase_data.py` runs neither data script: if a release ships one of these files, run them again on the new copy.
 - World of Visions scoring and rewards. Post: `house_rules/14-world-of-visions.html`.
-  - `scripts/patch_event_scoring.py` gives events their original points and reward list (in `custom-rules.apk`; **run it after `build_notices.py`**, `rebase_data.py` does). It needs an app with `scripts/patch_native_event_scoring.py` (part of every build), which reads the points per area. Sources are the "Scoring Rules" on the Exvius Wiki.
-  - `scripts/patch_event_drops.py` gives the bosses of seven events their missing materials, medals and fragments (also in `custom-rules.apk`, also **after `build_notices.py`**; `rebase_data.py` runs it). Match battles by boss name: the wiki numbers some differently.
+  - `scripts/patch_event_scoring.py` gives events their original points and reward list (in `custom-rules.apk`; **run it after `build_notices.py`**, `new_release.py` does). It needs an app with `scripts/patch_native_event_scoring.py` (part of every build), which reads the points per area. Sources are the "Scoring Rules" on the Exvius Wiki.
+  - `scripts/patch_event_drops.py` gives the bosses of seven events their missing materials, medals and fragments (also in `custom-rules.apk`, also **after `build_notices.py`**). Match battles by boss name: the wiki numbers some differently.
   - `scripts/patch_event_ranking.py` adds the top ranking rewards to the end of the points lists, since the server never pays ranking rewards, and names recipes and emblems on the rewards page. New row numbers must be free in both the app's and the server's list; players' saves remember them, so **never change the ones already released**. It also adds the fragments of the unit that Dark Visions 35-37, 39-48 and 52-54 give (`FRAGMENTS`, a house rule: keep one copy, dismantle the rest, reach 350).
   - `scripts/patch_native_event_switch.py` (part of every build): event screens follow the event opened last, not the first one since the app started.
   - `scripts/patch_event_maps.py` fixes the maps of Cast from Paradise and Dark Visions 38 and 46 (JP).
   - Dark Visions rounds 1 to 32 and Abyss 7 (area 2006) are in the same two scripts. Post: `house_rules/15-dark-visions.html`. Rounds with a number in their name (JP rounds, 44) have Elvlin's own scoring and only get ranking rewards, without emblem (`LIKE`, `REWARDS`). No boss ever dropped Dark Matter: it only comes from points. The Abyss banner is `branding/abyss-banner/event_dark_visions_abyss.png`, drawn by `scripts/draw_abyss_banner.py`; it goes to `native/en/sd/area/`.
   - Estimates: clear points of the final battles in rounds 5 to 18 except 17 (the wiki has none), round 19 like round 20, Abyss 7's missing rewards from Abyss 9.
-  - Not done: Stopping Marchenko (937, no known rules).
+  - Stopping Marchenko (937 and 1017) is no points event: it was one challenge fight, and the game data still has its four mission rewards. Nothing to do.
+- Event unit bonuses: `scripts/patch_event_bonuses.py` gives 39 events back the bonuses they had on Global. Units and amounts are in `mods/event_bonuses/bonuses.json`, from the wiki tables. Tried in the game: The Rage of Men (raid), The Desert Palace (series), Battle at Visectrum's Peak (World of Visions), Old Chaos Shrine (exchange). Post: `house_rules/16-event-bonuses.html`. In series events and raids the EX bonus counts only for the event's own units. It adds texts to `mst_text.bin`, so it runs after the other scripts that write that file.
+  - World of Visions events also need `scripts/patch_native_event_bonus.py` (part of every build): the server paid bonuses only for the reward lists 65053 and 65058, although the party screen shows them for any event. **Release it together with their data.**
+- Fragment trials (the Daily Fragment Challenge and 12 others): `scripts/patch_fragment_repeat.py` lets them use the Repeat menu. Data only, tried: repeated runs pay their fragments. Post: `house_rules/17-fragment-repeat.html`.

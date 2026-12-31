@@ -7,7 +7,7 @@ nothing else, so the units that already had the bonus keep it. List base unit ID
   python3 scripts/patch_gear_bonuses.py --base mods/custom-r16 --out mods/custom-r18
   python3 scripts/patch_gear_bonuses.py --base mods/custom-r18 --in-place
 
---base is a data folder with our newest ability tables. rebase_data.py runs this for every new Elvlin release.
+--base is a data folder with our newest ability tables. new_release.py runs this for every new Elvlin release.
 """
 import argparse
 import json
