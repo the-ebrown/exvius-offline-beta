@@ -574,6 +574,11 @@ def patch_event_scoring_step(lib: Path, cfg: dict) -> None:
     patch_native_event_scoring.apply(lib)
 
 
+def patch_event_bonus_step(lib: Path, cfg: dict) -> None:
+    import patch_native_event_bonus
+    patch_native_event_bonus.apply(lib)
+
+
 def patch_event_switch_step(lib: Path, cfg: dict) -> None:
     import patch_native_event_switch
     patch_native_event_switch.apply(lib)
@@ -596,6 +601,7 @@ NATIVE_PATCHES = [
     ("Multi-touch in battle", patch_multitouch_step),
     ("Memory Fragment shops while you hold fragments", patch_fragment_shops_step),
     ("World of Visions original points", patch_event_scoring_step),
+    ("World of Visions pays every event's unit bonuses", patch_event_bonus_step),
     ("World of Visions screens follow the event you open", patch_event_switch_step),
     ("Tower battles (Soul Palace) get their espers and gear", patch_tower_espers_step),
 ]
