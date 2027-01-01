@@ -179,6 +179,8 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
     old = parse_utf_table(cpk, toc_at + 0x10)
     if toc_at > content_at:
         raise SystemExit("Unsupported archive layout")
+    if header.get("ItocOffset"):
+        raise SystemExit("This archive also has an index by number, which would be lost: the game couldn't open it")
     toc_size = struct.unpack_from("<Q", cpk, toc_at + 8)[0]
     layouts = [f for f in (0, 1, 2) if build_cpk_toc_utf(old, f) == cpk[toc_at + 16:toc_at + 16 + toc_size]]
     if not layouts:
@@ -188,8 +190,14 @@ def add_files(cpk: bytes, new: dict[str, tuple[bytes, int]]) -> bytes:
     next_id = max(r["ID"] for r in old) + 1
     added = [{"DirName": "", "FileName": name, "FileSize": len(raw), "ExtractSize": size, "FileOffset": 0,
               "ID": next_id + i, "UserString": "<NULL>"} for i, (name, (raw, size)) in enumerate(sorted(new.items()))]
-    order = [r["FileName"].encode() for r in old]
-    rows = sorted(old + added, key=lambda r: r["FileName"].encode()) if order == sorted(order) else old + added
+    rows = old + added
+    for key in (lambda r: r["FileName"].encode(), lambda r: r["FileName"].upper().encode()):    # the two orders in use
+        if old == sorted(old, key=key):
+            rows = sorted(rows, key=key)
+            break
+    else:
+        if header["Sorted"]:                    # the game looks names up by their order
+            raise SystemExit("This archive is sorted in an unknown way, so nothing was added")
     new_content_at = (toc_at + 16 + len(build_cpk_toc_utf(rows, layouts[0])) + 2047) // 2048 * 2048
     for r in old:
         r["FileOffset"] += new_content_at - content_at

@@ -103,6 +103,24 @@ class Code:
         return hits[0]
 
 
+def java_call(code: Code) -> int:
+    """Address of the offline code's function that calls a method of LocalGameBridge."""
+    seg = server_segment(code.data)
+    server = code.words(seg["vaddr"], seg["filesz"] & ~3)
+    calls = set()
+    for i, w in enumerate(server):                      # adrp x0; add x0 (name); adrp x1; add x1 ("()Z") ... bl
+        if w & 0x9F00001F != 0x90000000:
+            continue
+        near = server[i:i + 9]
+        name = code.names(seg["vaddr"] + 4 * i, near, 0)
+        kind = code.names(seg["vaddr"] + 4 * i, near, 1)
+        if name and kind and name[0][0] == 0 and code.text(name[0][1]) == JAVA_EXAMPLE and code.text(kind[0][1]) == b"()Z":
+            calls |= {jump(seg["vaddr"] + 4 * (i + n), w) for n, w in enumerate(near) if w >> 26 == 0x25}
+    if len(calls) != 1:
+        stop("the offline code's way to call Java was not found")
+    return calls.pop()
+
+
 def find(data: bytes) -> dict:
     code, f = Code(data), {}
     make = f["make"] = plt_stub(data, MAKE)
@@ -170,20 +188,7 @@ def find(data: bytes) -> dict:
         stop("the tap on Ranking Details ends differently")
     f["tap_done"] = opens + 8
 
-    seg = server_segment(data)
-    server = code.words(seg["vaddr"], seg["filesz"] & ~3)
-    calls = set()
-    for i, w in enumerate(server):                      # adrp x0; add x0 (name); adrp x1; add x1 ("()Z") ... bl
-        if w & 0x9F00001F != 0x90000000:
-            continue
-        near = server[i:i + 9]
-        name = code.names(seg["vaddr"] + 4 * i, near, 0)
-        kind = code.names(seg["vaddr"] + 4 * i, near, 1)
-        if name and kind and name[0][0] == 0 and code.text(name[0][1]) == JAVA_EXAMPLE and code.text(kind[0][1]) == b"()Z":
-            calls |= {jump(seg["vaddr"] + 4 * (i + n), w) for n, w in enumerate(near) if w >> 26 == 0x25}
-    if len(calls) != 1:
-        stop("the offline code's way to call Java was not found")
-    f["java"] = calls.pop()
+    f["java"] = java_call(code)
     return f
 
 

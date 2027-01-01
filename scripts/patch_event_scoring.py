@@ -140,9 +140,11 @@ def main() -> None:
         found = [e for e in archive["events"] if e.get("area") == area and e.get("native_mode") == "parade"]
         if len(found) != 1:
             raise SystemExit(f"event {area}: found {len(found)} times in Elvlin's list")
-        if "world_of_visions" in found[0] or "native_schedule" in found[0]:
+        if "world_of_visions" in found[0]:
             print(f"{found[0]['name']}: Elvlin has his own entry now, kept")
             continue
+        if found[0].get("native_schedule", schedule) != schedule:   # since r58 some have the list, but not the points
+            raise SystemExit(f"event {area}: Elvlin uses reward list {found[0]['native_schedule']}, we {schedule}")
         found[0].update(native_schedule=schedule, world_of_visions=scoring)
         print(f"{area} {found[0]['name']}: original points and reward list {schedule}")
 

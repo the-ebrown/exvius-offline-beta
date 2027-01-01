@@ -5,12 +5,16 @@
                 chain's current bonus without raising it. One unit alone still can't start a chain.
   --spark       Two units spark when their hits land on the same frame or one frame apart (was: same frame only).
 
+Both can be switched off in the game (House Rules on the menu page): at the first hit where a rule matters, the new code
+asks LocalGameBridge.chainSameUnitOff() or chainSparkOff() in the app and remembers the answer until the game closes.
+If that call fails, the rule stays on.
+
 With neither option, both are applied. Hits on the player's own units keep the original rules, so bosses gain
 nothing. docs/chain-rules.md explains the original rules and the change.
 
   python3 scripts/patch_chain_rules.py path/to/lib/arm64-v8a/libgame.so [--same-unit] [--spark] [--check]
 
-Standard library only. No fixed addresses: the chain code is found by its instructions, and the whole block is
+No fixed addresses: the chain code is found by its instructions, and the whole block is
 compared with the version this was written for. If anything differs, nothing is written.
 """
 import argparse
@@ -18,6 +22,9 @@ import hashlib
 import struct
 import sys
 from pathlib import Path
+
+from patch_native_clash import (Asm, add_imm, adrp, ldp_off, movz, ret, server_segment, stp_off, sub_imm)
+from patch_native_clash_layout import Code, java_call
 
 # The chain block, as byte offsets from BLOCK_START (ldr w8, [x28, #0xf0c]: the frame of the last hit).
 SAME_UNIT = 0x208    # b.ne <chain goes on>: last attacker compared with this one; falls through to the reset
@@ -106,12 +113,48 @@ def blr(rn): return 0xD63F0000 | rn << 5
 FP, SP, ZR = 29, 31, 31
 
 
+def ldrb(rt, rn, off): return 0x39400000 | off << 10 | rn << 5 | rt
+def strb(rt, rn, off): return 0x39000000 | off << 10 | rn << 5 | rt
+def cbnz_w(rt, words): return 0x35000000 | words << 5 | rt
+def stp_q(rt, rt2, rn, off): return 0xAD000000 | off // 16 << 15 | rt2 << 10 | rn << 5 | rt
+def ldp_q(rt, rt2, rn, off): return 0xAD400000 | off // 16 << 15 | rt2 << 10 | rn << 5 | rt
+
+
+ON, OFF = 1, 2       # a rule's answer in memory; 0 = not asked yet
+
+
+def ask_code(pc: int, java: int, name: str, answer: int) -> tuple:
+    """A function that asks the app, stores the answer and returns it in w8. All other registers stay as they were."""
+    a = Asm(pc)
+    pairs = [(n, n + 1) for n in range(0, 18, 2)] + [(18, 29), (30, ZR)]
+    wide = [(n, n + 1) for n in (*range(0, 8, 2), *range(16, 32, 2))]
+    ints, floats = 0x10, 0x10 + 16 * len(pairs)
+    size = floats + 32 * len(wide)
+    a.emit(sub_imm(SP, SP, size))
+    a.emit(*(stp_off(x, y, SP, ints + 16 * i) for i, (x, y) in enumerate(pairs)))
+    a.emit(*(stp_q(x, y, SP, floats + 32 * i) for i, (x, y) in enumerate(wide)))
+    a.emit(stp_off(ZR, ZR, SP, 0))
+    a.load_str(0, name); a.load_str(1, "()Z")
+    a.emit(movz(2, 0), movz(3, 0), add_imm(4, SP, 0)); a.call(java)
+    a.emit(ldrb(8, SP, 0), add_w(8, 8, ON), adrp(a.pc() + 8, 9, answer), strb(8, 9, answer & 0xFFF), strb(8, SP, 0))
+    a.emit(*(ldp_q(x, y, SP, floats + 32 * i) for i, (x, y) in enumerate(wide)))
+    a.emit(*(ldp_off(x, y, SP, ints + 16 * i) for i, (x, y) in enumerate(pairs)))
+    a.emit(ldrb(8, SP, 0), add_imm(SP, SP, size), ret())
+    return a.finish()
+
+
+def is_off(pc: int, answer: int, ask: int) -> list:
+    """Flags set to "equal" if the rule is switched off. Changes x8 and x30."""
+    return [adrp(pc, 8, answer), ldrb(8, 8, answer & 0xFFF), cbnz_w(8, 2), 0x94000000 | (ask - pc - 12) >> 2 & 0x3FFFFFF,
+            cmp_w(8, OFF)]
+
+
 def is_player_side(target: int) -> list:
     """w0 == 1 (flags set) if the unit being hit is on the player's side."""
     return [mov_x(0, target), ldr_x(8, 0, 0), ldr_x(8, 8, GET_TYPE), blr(8), cmp_w(0, 1)]
 
 
-def same_unit_code(pc: int, block: int) -> list:
+def same_unit_code(pc: int, block: int, answer: int, ask: int) -> list:
     """Entered with the flags of "last attacker == this attacker"; x21 = the unit being hit."""
     code = []
 
@@ -126,6 +169,8 @@ def same_unit_code(pc: int, block: int) -> list:
     go_if(LT, RESET)                                          # no chain running: unchanged
     emit(*is_player_side(21))
     go_if(EQ, RESET)                                          # the player's unit is being hit: unchanged
+    emit(*is_off(pc + 4 * len(code), answer, ask))
+    go_if(EQ, RESET)                                          # switched off: unchanged
     emit(mov_x(28, 21),                                       # the registers APPLY_BONUS expects
          ldr_x(19, SP, 0x58), ldr_x(27, SP, 0x30), ldr_x(21, SP, 0x40),
          stur_x(ZR, FP, -0x88), stur_x(ZR, FP, -0x80), stur_x(ZR, FP, -0x78),  # no shared elements
@@ -134,15 +179,15 @@ def same_unit_code(pc: int, block: int) -> list:
     return code
 
 
-def spark_code(pc: int, block: int) -> list:
-    """x28 = the unit being hit. Spark if frame <= last hit's frame (+ 1 for enemies)."""
-    code = is_player_side(28) + [
-        ldr_w(8, 28, LAST_FRAME),
-        branch_if(0, EQ, 8),
-        add_w(8, 8, 1),
-        ldr_w(9, 28, FRAME),
-        cmp_ww(9, 8),
-        branch_if(0, LE, 8)]
+def spark_code(pc: int, block: int, answer: int, ask: int) -> list:
+    """x28 = the unit being hit. Spark if frame <= last hit's frame (+ 1 for enemies, unless switched off)."""
+    code = is_player_side(28)
+    code.append(branch_if(0, EQ, 4 * 10))                     # to the last hit's frame without the extra one
+    code += is_off(pc + 4 * len(code), answer, ask)
+    code += [branch_if(0, EQ, 4 * 4),
+             ldr_w(8, 28, LAST_FRAME), add_w(8, 8, 1), branch(0, 4 * 2),
+             ldr_w(8, 28, LAST_FRAME),
+             ldr_w(9, 28, FRAME), cmp_ww(9, 8), branch_if(0, LE, 8)]
     for target in (NO_SPARK, IS_SPARK):
         code.append(branch(pc + 4 * len(code), block + target))
     return code
@@ -160,22 +205,36 @@ def apply(lib: Path, same_unit: bool = True, spark: bool = True, check_only: boo
     if found != BLOCK_SHA256:
         stop("the chain code is not the version this was written for (already patched, or changed by an update).")
 
-    # New code goes in the zero padding after the last executable segment, which grows to cover it.
-    seg = max((s for s in segments if s["exec"]), key=lambda s: s["offset"])
+    # New code goes in the zero padding after the server's code, which grows to cover it.
+    server = server_segment(bytes(data))["vaddr"]
+    seg = next(s for s in segments if s["vaddr"] == server)
     cave = (seg["offset"] + seg["filesz"] + 15) & ~15
     to_va = seg["vaddr"] - seg["offset"]
-    edits, code = [], []
-    if same_unit:
-        edits.append((SAME_UNIT, cave + to_va + 4 * len(code), "same unit keeps the chain"))
-        code += same_unit_code(edits[-1][1], block)
-    if spark:
-        edits.append((SPARK, cave + to_va + 4 * len(code), "spark within one frame"))
-        code += spark_code(edits[-1][1], block)
-    end = cave + 4 * len(code)
+    # The two answers go in new, empty memory after the server's writable segment, inside its last page.
+    memory = min((s for s in segments if s["vaddr"] > server), key=lambda s: s["vaddr"])
+    answers = (memory["vaddr"] + memory["memsz"] + 15) & ~15
+    if memory["exec"] or answers >> 12 != (memory["vaddr"] + memory["memsz"] - 1) >> 12:
+        stop("there is no free memory after the server's data.")
+    java = java_call(Code(bytes(data)))
+    edits, code = [], b""
+
+    def add(words: list, text: bytes = b"") -> int:
+        nonlocal code
+        start = cave + to_va + len(code)
+        code += struct.pack(f"<{len(words)}I", *words) + text + bytes(-len(text) % 4)
+        return start
+
+    for wanted, spot, make, method, answer, name in (
+            (same_unit, SAME_UNIT, same_unit_code, "chainSameUnitOff", answers, "same unit keeps the chain"),
+            (spark, SPARK, spark_code, "chainSparkOff", answers + 1, "spark within one frame")):
+        if wanted:
+            ask = add(*ask_code(cave + to_va + len(code), java, method, answer))
+            edits.append((spot, add(make(cave + to_va + len(code), block, answer, ask)), name))
+    end = cave + len(code)
     limits = [s["offset"] for s in segments if s["offset"] > seg["offset"]] + [len(data)]
     limits += [s["vaddr"] - to_va for s in segments if s["vaddr"] > seg["vaddr"]]
     if seg["filesz"] != seg["memsz"] or end > min(limits) or any(data[cave:end]):
-        stop("there is no free space after the last code segment.")
+        stop("there is no free space after the server's code.")
 
     for where, target, name in edits:
         print(f"  {'Would patch' if check_only else 'Patched'} libgame.so: {name} "
@@ -183,7 +242,8 @@ def apply(lib: Path, same_unit: bool = True, spark: bool = True, check_only: boo
         struct.pack_into("<I", data, at + where, branch(block + where, target))
     if check_only:
         return
-    struct.pack_into(f"<{len(code)}I", data, cave, *code)
+    data[cave:end] = code
+    struct.pack_into("<Q", data, memory["at"] + 0x28, answers + 16 - memory["vaddr"])     # p_memsz
     struct.pack_into("<QQ", data, seg["at"] + 0x20, end - seg["offset"], end - seg["offset"])
     lib.write_bytes(data)
 
