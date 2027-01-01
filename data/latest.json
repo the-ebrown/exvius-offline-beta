@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 83,
-  "version": "2026.12.31.83",
+  "revision": 84,
+  "version": "2027.01.01.84",
   "minAppVersionCode": 9147,
   "packs": [
     {
@@ -528,17 +528,31 @@
       "size": 6357346,
       "unpackedSize": 7492209,
       "sha256": "86ba4bbb1ca17fdcf03b89ec40a3aa3eefb22c101b6bfb0149be3f1e1fb1afc9"
+    },
+    {
+      "id": "content-r58",
+      "url": "https://github.com/Elvlin/exvius-offline-beta/releases/download/data-r58/exvius-content-r58.zip",
+      "size": 912876117,
+      "unpackedSize": 1178222802,
+      "sha256": "88a91614cde628370712ff0dd228ff77cb1dd4a32fd270822d3c57f9086558e9"
+    },
+    {
+      "id": "custom-r32",
+      "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/data-custom-r32/exvius-custom-r32.zip",
+      "size": 65357729,
+      "unpackedSize": 278190512,
+      "sha256": "15c611ace1ab879333841f165bf9928b5e361880f37fd04a08a1a2c1738a4f4b"
     }
   ],
-  "downloadBytes": 26144825417,
-  "installedBytes": 33166886295,
+  "downloadBytes": 27123059263,
+  "installedBytes": 34623299609,
   "files": 15642,
   "app": {
-    "version": "0.2.13-custom.13",
-    "versionName": "custom.0.2.13-custom.13",
-    "versionCode": 9160,
-    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.13-custom.13/exvius-custom-v0.2.13-custom.13.apk",
-    "size": 55841295,
-    "sha256": "605a1a945bfebe9aca0405aa28c14de2d3c27fe64af00cfb4433ffa51ef718e2"
+    "version": "0.2.14-custom.1",
+    "versionName": "custom.0.2.14-custom.1",
+    "versionCode": 9165,
+    "url": "https://github.com/the-ebrown/exvius-offline-beta/releases/download/v0.2.14-custom.1/exvius-custom-v0.2.14-custom.1.apk",
+    "size": 77939372,
+    "sha256": "37a11a2fe3a524a07bc01d43b11b86e166bbedc4f7a9fc802341933c034adf5c"
   }
 }
