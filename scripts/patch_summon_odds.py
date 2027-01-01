@@ -12,6 +12,9 @@ custom-rules.apk overlay, next to the friends and notices already in it.
   --game-assets  Elvlin's newest game-assets.apk, or his data packs, oldest first (the newest copy is used)
   --overlay      our custom-rules.apk; changed in place unless --out is given
 
+The same summons with the original odds and with 3x go next to the overlay, as summon-odds-1x.apk and -3x.apk. The app
+lays one of them over ours when the player picks other odds (House Rules on the menu page, java/src HouseRules).
+
 Run it after build_notices.py, which writes the overlay from scratch.
 """
 import argparse
@@ -22,6 +25,7 @@ import zipfile
 from pathlib import Path
 
 FULL = "assets/rules/summon/full/"
+OTHER_ODDS = (1, 3)             # the other choices in House Rules (HouseRules.ODDS_CHOICES)
 ASSETS = "static/client/game-assets.apk"
 # Summons whose featured units are clear from the name and odds, but which don't list them
 EXTRA = {
@@ -136,6 +140,15 @@ def newest_assets(sources: list) -> bytes:
     return found
 
 
+def write(out: Path, files: dict) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name, data in files.items():
+            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))  # fixed date: the same input gives the same file
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game-assets", type=Path, nargs="+", required=True)
@@ -146,7 +159,7 @@ def main() -> None:
 
     with zipfile.ZipFile(args.overlay) as z:
         files = {n: z.read(n) for n in z.namelist() if not n.startswith(FULL)}
-    changed, seen = 0, set()
+    changed, seen, others = 0, set(), {factor: {} for factor in OTHER_ODDS}
     with zipfile.ZipFile(io.BytesIO(newest_assets(args.game_assets))) as z:
         for name in sorted(n for n in z.namelist() if n.startswith(FULL)):
             old = json.loads(z.read(name))
@@ -156,17 +169,17 @@ def main() -> None:
             if new != old:
                 files[name] = json.dumps(new, ensure_ascii=False, separators=(",", ":")).encode()
                 changed += 1
+                for factor, found in others.items():
+                    found[name] = z.read(name) if factor == 1 else json.dumps(
+                        change(old, featured, factor), ensure_ascii=False, separators=(",", ":")).encode()
             elif old["id"] in EXTRA:
                 raise SystemExit(f"{old['id']} {old['name']}: nothing changed, check EXTRA")
     if missing := set(EXTRA) - seen:
         raise SystemExit(f"summons in EXTRA are gone: {sorted(missing)}")
     out = args.out or args.overlay
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for name, data in files.items():
-            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))  # fixed date: the same input gives the same file
-            info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, data)
+    write(out, files)
+    for factor, found in others.items():
+        write(out.with_name(f"summon-odds-{factor}x.apk"), found)
     print(f"Wrote {out}: featured odds x{args.factor:g} on {changed} summons")
 
 

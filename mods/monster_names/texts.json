@@ -1,0 +1,37 @@
+{
+ "4bQbA2FH": {
+  "MST_CHALLENGE_NAME_90911062": "Defeat Cloud of Darkness with a limit burst",
+  "MST_CHALLENGE_NAME_90911063": "Defeat Cloud of Darkness' party within 20 turns",
+  "MST_CHALLENGE_NAME_90911092": "Defeat Necron with a limit burst",
+  "MST_CHALLENGE_NAME_90911093": "Defeat Necron's party within 25 turns",
+  "MST_CHALLENGE_NAME_90911102": "Battle 2: Defeat Ultima Weapon with a limit burst",
+  "MST_CHALLENGE_NAME_90911103": "Battle 2: Defeat Ultima Weapon's party within 20 turns",
+  "MST_CHALLENGE_NAME_90911142": "Battle 2: Defeat Orphan (Second Form) with a limit burst",
+  "MST_CHALLENGE_NAME_90911143": "Battle 2: Defeat Orphan (Second Form) within 15 turns",
+  "MST_CHALLENGE_NAME_90911152": "Defeat Ultimecia with a limit burst",
+  "MST_CHALLENGE_NAME_90911153": "Defeat Ultimecia's party within 20 turns",
+  "MST_CHALLENGE_NAME_90911192": "Defeat Grand Seraph Ultima within 10 turns",
+  "MST_CHALLENGE_NAME_90911193": "Defeat Grand Seraph Ultima within 7 turns"
+ },
+ "AyVqkz2B": {
+  "MST_DUNGEONS_NAME_90919": "Necron",
+  "MST_DUNGEONS_NAME_90920": "Ultima Weapon",
+  "MST_DUNGEONS_NAME_90925": "Ultimecia",
+  "MST_DUNGEONS_NAME_90927": "The Undying",
+  "MST_DUNGEONS_NAME_90929": "Grand Seraph Ultima",
+  "MST_DUNGEONS_NAME_91301": "The Undying"
+ },
+ "pa6vblsG": {
+  "MST_MISSION_NAME_9091109": "Necron",
+  "MST_MISSION_NAME_9091110": "Ultima Weapon",
+  "MST_MISSION_NAME_9091115": "Ultimecia",
+  "MST_MISSION_NAME_9091117": "The Undying",
+  "MST_MISSION_NAME_9130101": "The Undying Lv. 1",
+  "MST_MISSION_NAME_9130102": "The Undying Lv. 2",
+  "MST_MISSION_NAME_9091119": "Grand Seraph Ultima"
+ },
+ "hge62ssc": {
+  "MST_SPCHALLENGE_NAME_547011": "Clear Ultimecia",
+  "MST_SPCHALLENGE_DES_547011": "Clear Ultimecia.<br><font size=\"4\">Clear the quest once.</font>"
+ }
+}

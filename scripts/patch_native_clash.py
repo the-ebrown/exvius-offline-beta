@@ -150,12 +150,13 @@ def plt_stub(data: bytes, symbol: str) -> int:
 
 
 def server_segment(data: bytes) -> dict:
-    """The executable LOAD segment with no section headers: Elvlin's offline server code."""
+    """The executable LOAD segment with no section headers: Elvlin's offline server code. libgame_horizontal.so has
+    one more after it, with his landscape layouts."""
     shoff, = struct.unpack_from("<Q", data, 0x28)
     segs = [p for p in program_headers(data) if p["type"] == 1 and p["flags"] & 1 and p["offset"] > shoff]
-    if len(segs) != 1:
-        sys.exit(f"Native Clash patch: expected 1 server code segment, found {len(segs)}.")
-    return segs[0]
+    if not 1 <= len(segs) <= 2:
+        sys.exit(f"Native Clash patch: expected 1 or 2 server code segments, found {len(segs)}.")
+    return min(segs, key=lambda p: p["vaddr"])
 
 
 # ---- tiny AArch64 encoder (every generated word is re-checked by capstone) ---------------------------------

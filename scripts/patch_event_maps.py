@@ -18,11 +18,11 @@ import json
 import struct
 from pathlib import Path
 
-AREA_TABLE = "mst/Ver611_Fvix6V0n.dat"
+AREA_TABLE = "mst/Ver*_Fvix6V0n.dat"
 AREA_ID, AREA_MAP = "uv60hgDW", "7DTnc2Lt"
 ARCHIVES = [
-    "common_lang/sd/area/Ver0_area_parade2_K4shv2U7.cpk",
-    "common_lang/sd/area/Ver0_area_parade3_K4shv2U7.cpk",
+    "common_lang/sd/area/Ver*_area_parade2_K4shv2U7.cpk",
+    "common_lang/sd/area/Ver*_area_parade3_K4shv2U7.cpk",
     "en/sd/area/area_parade2_K4shv2U7.cpk",
     "en/sd/area/area_parade3_K4shv2U7.cpk",
 ]
@@ -78,8 +78,12 @@ def main() -> None:
     ap.add_argument("--files", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
-    for path, fix in [(AREA_TABLE, fix_area_map)] + [(a, clear_mark) for a in ARCHIVES]:
-        old = (args.files / path).read_bytes()
+    for pattern, fix in [(AREA_TABLE, fix_area_map)] + [(a, clear_mark) for a in ARCHIVES]:
+        found = sorted(args.files.glob(pattern))
+        if len(found) != 1:
+            raise SystemExit(f"{pattern}: found {len(found)} files, need the newest one")
+        path = found[0].relative_to(args.files).as_posix()
+        old = found[0].read_bytes()
         new = fix(old)
         if len(new) != len(old):
             raise ValueError(f"{path}: length changed")

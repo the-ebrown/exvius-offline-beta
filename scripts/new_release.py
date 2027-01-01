@@ -145,6 +145,14 @@ class Release:
     def bonuses(self, folder: Path) -> None:
         self.script("patch_event_bonuses.py", "--base", self.out, self.collect(BONUSES), "--out", folder)
 
+    def names(self, folder: Path) -> None:
+        base = self.collect([
+            *(rf"{EN}{V}{s}\.dat" for s in ("0xkPiwVI", "4bQbA2FH", "AyVqkz2B", "pa6vblsG", "hge62ssc")),
+            *(TEXT + n + r"\.ndjson" for n in ("F_TEXT_MONSTER_NAME", "F_TEXT_CHALLENGE_NAME", "F_TEXT_DUNGEON_NAME",
+                                               "F_TEXT_MISSION", "F_TEXT_SPCHALLENGE")), EN + r"mst_text\.bin"])
+        self.script("patch_monster_names.py", "--base", self.out, base, "--game-assets", self.assets(),
+                    "--overlay", self.out / OVERLAY, "--out", folder)
+
     def on_files(self, script: str, patterns: list, layout: str = "app"):
         return lambda folder: self.script(script, "--files", self.collect(patterns, layout), "--out", folder)
 
@@ -186,8 +194,10 @@ class Release:
         self.step(posts, self.notices)
         self.step("Summon odds", self.on_overlay("patch_summon_odds.py"), (posts,))
         self.step("World of Visions points", self.on_overlay("patch_event_scoring.py"), (posts,))
+        self.step("Twinkling Treant all year", self.on_overlay("patch_twinkling_treant.py"), (posts, "World of Visions points"))
         self.step(drops, self.on_overlay("patch_event_drops.py"), (posts,))
         self.step("Steel Castle coins and shop", self.on_overlay("patch_steel_castle.py"), (posts, drops))
+        self.step("Monster names", self.names, (gear, "Event unit bonuses", posts, drops))
         self.step("World of Visions ranking rewards", self.on_files("patch_event_ranking.py", [
             rf"native/mst/{V}Snj41EiQ\.dat", rf"native/mst/{V}RU2MH9o5\.dat", MST + r"F_SEASON_EVENT_REWARD_MST\.ndjson",
             *(TEXT + n + r"\.ndjson" for n in ("F_TEXT_ITEM_NAME", "F_TEXT_EMBLEM", "F_TEXT_RECIPE_BOOK_NAME"))]))
@@ -201,9 +211,13 @@ class Release:
         self.step("Fragment trials: Repeat", self.on_files("patch_fragment_repeat.py", [
             rf"native/mst/{V}7s4egUBN\.dat", MST + r"F_RULE_MST\.ndjson",
             rf"{EN}{V}dhR7sSxt\.dat", TEXT + r"F_TEXT_BATTLE_SCRIPT\.ndjson"]))
+        self.step("Battle lines", lambda folder: self.script(
+            "patch_battle_lines.py", "--base", self.out, "--out", folder), ("Fragment trials: Repeat",))
         self.step("Banner table: Steel Castle shop, Season 5 points pages", self.on_files("patch_banner_table.py", [
             rf"native/mst/{V}oB0YVw67\.dat", r"native/mst/oB0YVw67\.i", MST + r"F_BANNER_MST\.ndjson"]))
         self.step("Dark Visions Abyss banner", self.abyss)
+        self.step("Series boss banners", self.on_archive(
+            "patch_series_banners.py", rf"native/en/sd/area/{V}spdungeon2\.cpk"))
         self.step("Clash: banners", lambda folder: self.script(
             "patch_clash_banners.py", "--game-assets", self.assets(), "--out", folder), (posts,))
         self.step(forms, lambda folder: self.script(
@@ -220,6 +234,8 @@ class Release:
             "patch_clash_placement.py", rf"native/common_lang/sd/monster/{V}monster_sg_common\.cpk"))
         self.step("Clash: End Season picture", self.on_archive(
             "patch_clash_season_button.py", rf"native/en/sd/resources/{V}resources\.cpk"))
+        self.step("House Rules button: gear", self.on_archive(
+            "patch_menu_icon.py", rf"native/en/sd/resources/{V}resources_pretutorial\.cpk"))
         self.step("Soul Palace: battle pictures", self.on_archive(
             "patch_tower_battle_art.py", rf"native/en/sd/resources/{V}resources_tutorial\.cpk"))
         self.step("Soul Palace: texts", self.tower_texts)
@@ -326,7 +342,7 @@ def main() -> None:
     if not friends:
         sys.exit(f"None of our packs has {OVERLAY}")
     with tempfile.TemporaryDirectory(dir=ROOT / ".build") as tmp:
-        release = Release(packs, Path(tmp), friends.local or friends.get(OVERLAY))
+        release = Release(packs, Path(tmp), friends.local or friends.get(OVERLAY).parents[2])
         release.run_all()
         made, kept = set(), []
         for path in sorted(p for p in release.out.rglob("*") if p.is_file()):

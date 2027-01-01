@@ -178,6 +178,8 @@ def patch_apktool_yml(yml_path: Path, version_code: int, version_name: str) -> N
     text, n2 = re.subn(r"(^\s*versionName:\s*).+$", rf"\g<1>{version_name}", text, flags=re.MULTILINE)
     if n1 == 0 or n2 == 0:
         sys.exit("Failed to update versionCode/versionName in apktool.yml.")
+    # His small libhorizontal.so is stored, and Apktool then stores every library: 100 MB more to download
+    text = re.sub(r"^- so\n", "", text, flags=re.M)
     yml_path.write_text(text, encoding="utf-8")
 
 
@@ -346,6 +348,52 @@ def patch_aspect_ratio(work_dir: Path, aspect_ratio: str | None) -> None:
     print(f"  Applied centered portrait viewport aspect ratio: {aspect_ratio} (ratio={ratio:.4f})")
 
 
+def patch_hidden_bars(work_dir: Path) -> None:
+    """Don't keep room for hidden system bars on portrait screens that are 9:16 or wider, like our frame.
+
+    Since v0.2.14 the game fits every page between the margins of SaveSlots.titleInsets(), which counts the status and
+    navigation bars also while they are hidden. A 9:16 picture has no height to spare: pages were squeezed, and on the
+    Clash page the fight ran into the rewards. Taller phones keep his margins; a camera cutout always counts.
+    """
+    paths = list(work_dir.glob("smali*/com/exvius/local/SaveSlots.smali"))
+    if len(paths) != 1:
+        sys.exit("Could not locate SaveSlots.smali for the screen margins.")
+    text = paths[0].read_text(encoding="utf-8")
+    start = text.find(".method public static titleInsets()Ljava/lang/String;")
+    method = text[start:text.find(".end method", start)] if start >= 0 else ""
+    # v0 = the content view, v5 and v6 = top and bottom margin of the bars, v7 and v8 = free here
+    spot = re.compile(r"(getStableInsetBottom\(\)I\s+move-result v7\s+(?:\.line \d+\s+)?invoke-static \{v6, v7\}, "
+                      r"Ljava/lang/Math;->max\(II\)I\s+move-result v6\n)(\s+(?:\.line \d+\s+)?"
+                      r"sget v7, Landroid/os/Build\$VERSION;->SDK_INT:I\s+const/16 v8, 0x1c\n)")
+    if len(spot.findall(method)) != 1 or not re.search(r"getStableInsetTop.*?move-result v5\n", method, re.S):
+        sys.exit("SaveSlots.titleInsets() changed: check how the game gets its screen margins.")
+    patched = spot.sub(lambda m: m[1] + """
+    invoke-virtual {v0}, Landroid/view/View;->getWidth()I
+
+    move-result v7
+
+    invoke-virtual {v0}, Landroid/view/View;->getHeight()I
+
+    move-result v8
+
+    if-ge v7, v8, :exvius_keep_bars
+
+    mul-int/lit8 v7, v7, 0x10
+
+    mul-int/lit8 v8, v8, 0x9
+
+    if-gt v8, v7, :exvius_keep_bars
+
+    const/4 v5, 0x0
+
+    const/4 v6, 0x0
+
+    :exvius_keep_bars
+""" + m[2], method)
+    paths[0].write_text(text.replace(method, patched, 1), encoding="utf-8")
+    print("  Hidden system bars no longer squeeze the pages on 9:16 screens")
+
+
 def patch_web_pages(work_dir: Path) -> None:
     """Put the game's web pages (Notices posts) inside the centered frame.
 
@@ -386,22 +434,18 @@ def patch_font(work_dir: Path, font_path: str | None) -> None:
     bmp_path = matches[0]
     text = bmp_path.read_text(encoding="utf-8")
 
-    needle = (
-        "    :cond_0\n"
-        "    invoke-static {p0, v1}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;\n\n"
-        "    move-result-object p0\n\n"
-        "    invoke-virtual {v0, p0}, Landroid/text/TextPaint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;\n\n"
-        "    goto :goto_1"
-    )
-    if needle not in text:
+    needle = re.search(r"    :cond_0\n    invoke-static \{p0, v1\}, Lcom/exvius/local/PlayerDisplay;->typeface"
+                       r"\(Ljava/lang/String;I\)Landroid/graphics/Typeface;\n", text)
+    display = next(work_dir.glob("smali*/com/exvius/local/PlayerDisplay.smali"), None)
+    field = ".field private static volatile selected:Landroid/graphics/Typeface;"
+    if not needle or not display or field not in (code := display.read_text(encoding="utf-8")):
         sys.exit("Could not locate system-font fallback in Cocos2dxBitmap.newPaint.")
-
-    patched = (
-        "    :cond_0\n"
-        f'    const-string p0, "{asset_rel}"\n\n'
-        "    goto :goto_0"
-    )
-    bmp_path.write_text(text.replace(needle, patched, 1), encoding="utf-8")
+    # Options has a font choice (since v0.2.14). Ours takes the place of the system font; the game's own font still wins
+    display.write_text(code.replace(field, field.replace("private", "public")), encoding="utf-8")
+    patched = ("    :cond_0\n    sget-object p1, Lcom/exvius/local/PlayerDisplay;->selected:Landroid/graphics/Typeface;\n\n"
+               f'    if-nez p1, :cond_chosen\n\n    const-string p0, "{asset_rel}"\n\n    goto :goto_0\n\n'
+               + needle[0].replace(":cond_0", ":cond_chosen"))
+    bmp_path.write_text(text.replace(needle[0], patched, 1), encoding="utf-8")
     print(f"  Bundled custom UI font: assets/{asset_rel} ({src.stat().st_size:,} bytes)")
 
 
@@ -447,41 +491,37 @@ def patch_friend_ex(work_dir: Path) -> None:
         raise RuntimeError("DataUpdates.smali not found; cannot apply single-launch update patch")
     du_path = du_hits[0]
     du_text = du_path.read_text(encoding="utf-8")
-    du_anchor = (
-        "    invoke-static {p0, v1, v0}, Lcom/exvius/local/DataUpdates;->discoverUpdate(Landroid/content/Context;Ljava/io/File;I)V\n"
-        "\n"
-        "    .line 681\n"
-        "    :cond_5\n"
-        "    return v3"
-    )
-    du_inject = (
-        "    invoke-static {p0, v1, v0}, Lcom/exvius/local/DataUpdates;->discoverUpdate(Landroid/content/Context;Ljava/io/File;I)V\n"
-        "\n"
-        "    invoke-virtual {v1}, Ljava/io/File;->isFile()Z\n"
-        "\n"
-        "    move-result v5\n"
-        "\n"
-        "    if-eqz v5, :cond_5\n"
-        "\n"
-        "    new-instance v5, Lorg/json/JSONObject;\n"
-        "\n"
-        "    invoke-static {v1}, Lcom/exvius/local/DataUpdates;->read(Ljava/io/File;)Ljava/lang/String;\n"
-        "\n"
-        "    move-result-object v6\n"
-        "\n"
-        "    invoke-direct {v5, v6}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V\n"
-        "\n"
-        "    goto :goto_0\n"
-        "\n"
-        "    .line 681\n"
-        "    :cond_5\n"
-        "    return v3"
-    )
-    if du_inject not in du_text:
-        if du_anchor not in du_text:
-            raise RuntimeError(f"Expected discoverUpdate anchor not found in {du_path}")
-        du_path.write_text(du_text.replace(du_anchor, du_inject, 1), encoding="utf-8")
-        print(f"  Patched single-launch update install into {du_path.relative_to(work_dir)}")
+    call = ("    invoke-static {p0, v1, v0}, Lcom/exvius/local/DataUpdates;->discoverUpdate"
+            "(Landroid/content/Context;Ljava/io/File;I)V\n")
+    # Where the start goes on with a list it has read, and the register that list is in
+    go_on = re.search(r"    :(goto_\w+)\n(?:    \.line \d+\n)?    invoke-static \{v(\d+)\}, Lcom/exvius/local/DataUpdates;"
+                      r"->validate\(Lorg/json/JSONObject;\)V", du_text)
+    leave = re.search(re.escape(call) + r"\n(?:    \.line \d+\n)?    :(cond_\w+)\n    return v\d+\n", du_text)
+    if not go_on or not leave or du_text.count(call) != 1:
+        raise RuntimeError(f"Expected discoverUpdate anchor not found in {du_path}")
+    json_reg, text_reg = f"v{go_on[2]}", f"v{int(go_on[2]) + 1}"
+    du_text = du_text.replace(call, call + f"""
+    invoke-virtual {{v1}}, Ljava/io/File;->isFile()Z
+
+    move-result {json_reg}
+
+    if-eqz {json_reg}, :{leave[1]}
+
+    new-instance {json_reg}, Lorg/json/JSONObject;
+
+    invoke-static {{v1}}, Lcom/exvius/local/DataUpdates;->read(Ljava/io/File;)Ljava/lang/String;
+
+    move-result-object {text_reg}
+
+    invoke-direct {{{json_reg}, {text_reg}}}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+
+    goto :{go_on[1]}
+""")
+    # Since v0.2.14 he announces "Close and reopen Exvius to install the update": not true here, it installs right away
+    du_text = re.sub(r"    invoke-static \{p0, v0, p1, p2\}, Lcom/exvius/local/PlayerDisplay;->updateNotice"
+                     r"\(Landroid/content/Context;ZJ\)V\n", "", du_text)
+    du_path.write_text(du_text, encoding="utf-8")
+    print(f"  Patched single-launch update install into {du_path.relative_to(work_dir)}")
 
 
 def update_manifests(
@@ -537,6 +577,12 @@ def patch_clash_step(lib: Path, cfg: dict) -> None:
 def patch_end_season(work_dir: Path) -> None:
     import build_java
     build_java.patch_smali(work_dir)
+
+
+def patch_house_rules(work_dir: Path) -> None:
+    """After patch_friend_ex, whose call in GameAssets it follows."""
+    import build_java
+    build_java.patch_house_rules(work_dir)
 
 
 def patch_clash_layout_step(lib: Path, cfg: dict) -> None:
@@ -596,6 +642,16 @@ def patch_friend_points_step(lib: Path, cfg: dict) -> None:
 
 # House rules inside libgame.so. Each finds its spot by pattern and exits if it can't, so a build never ships
 # without one. Add new ones here: `build` applies them and `check` tries them on a new upstream release.
+def patch_menu_button_step(lib: Path, cfg: dict) -> None:
+    import patch_native_menu_button
+    patch_native_menu_button.apply(lib)
+
+
+def patch_layout_lookup_step(lib: Path, cfg: dict) -> None:
+    import patch_native_layout_lookup
+    patch_native_layout_lookup.apply(lib)
+
+
 NATIVE_PATCHES = [
     ("Chain rules (same unit, spark)", patch_chain_rules_step),
     ("Clash of Wills, Boost Skill HP ticks, friends EX+3", patch_clash_step),
@@ -609,8 +665,18 @@ NATIVE_PATCHES = [
     ("World of Visions pays every event's unit bonuses", patch_event_bonus_step),
     ("World of Visions screens follow the event you open", patch_event_switch_step),
     ("Tower battles (Soul Palace) get their espers and gear", patch_tower_espers_step),
+    ("Folders and menu: parts stay where the page puts them", patch_layout_lookup_step),
+    ("House Rules button on the menu page", patch_menu_button_step),
     ("Friend Points (+10 FP with friend unit in all modes)", patch_friend_points_step),
 ]
+
+
+def game_libs(work_dir: Path) -> list:
+    """libgame.so, and since v0.2.14 libgame_horizontal.so: the same game with landscape layouts, picked in Options."""
+    libs = sorted((work_dir / "lib" / "arm64-v8a").glob("libgame*.so"))
+    if [lib.name for lib in libs] not in (["libgame.so"], ["libgame.so", "libgame_horizontal.so"]):
+        sys.exit(f"Unexpected game libraries: {[lib.name for lib in libs]}")
+    return libs
 
 
 def decode_apk(java_bin: str, apktool_jar: str, base_apk: Path, work_dir: Path) -> None:
@@ -625,19 +691,21 @@ def cmd_check(args: argparse.Namespace) -> None:
     work_dir = ROOT / ".build" / "check_work"
     print(f"=== Checking every Exvius Custom patch against {base_apk.name} ===")
     decode_apk(find_tool("jdk/**/bin/java", "java"), find_tool("apktool.jar"), base_apk, work_dir)
-    lib = work_dir / "lib" / "arm64-v8a" / "libgame.so"
     sys.path.insert(0, str(ROOT / "scripts"))
     steps = [
         ("Package name and app label", lambda: patch_manifest(work_dir / "AndroidManifest.xml", cfg)),
         ("Version numbers", lambda: patch_apktool_yml(work_dir / "apktool.yml", 1, "check")),
         ("Update address and app title", lambda: patch_smali(work_dir, cfg)),
         ("Aspect ratio", lambda: patch_aspect_ratio(work_dir, cfg.get("aspect_ratio"))),
+        ("Screen margins", lambda: patch_hidden_bars(work_dir)),
         ("Font", lambda: patch_font(work_dir, args.font or cfg.get("font"))),
         ("Icons", lambda: generate_icons(work_dir, cfg)),
         ("Smali overrides", lambda: apply_smali_overrides(work_dir)),
         ("Custom friends and single-launch updates", lambda: patch_friend_ex(work_dir)),
         ("End Season window", lambda: patch_end_season(work_dir)),
-        *((name, lambda step=step: step(lib, cfg)) for name, step in NATIVE_PATCHES),
+        ("House Rules settings", lambda: patch_house_rules(work_dir)),
+        *((f"{name} ({lib.name})", lambda step=step, lib=lib: step(lib, cfg))
+          for lib in game_libs(work_dir) for name, step in NATIVE_PATCHES),
     ]
     results = []
     for name, step in steps:
@@ -695,6 +763,7 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_smali(work_dir, cfg)
     aspect_ratio = args.aspect_ratio if args.aspect_ratio is not None else cfg.get("aspect_ratio")
     patch_aspect_ratio(work_dir, aspect_ratio)
+    patch_hidden_bars(work_dir)
     custom_font = args.font if args.font is not None else cfg.get("font")
     patch_font(work_dir, custom_font)
     generate_icons(work_dir, cfg)
@@ -702,8 +771,10 @@ def cmd_build(args: argparse.Namespace) -> Path:
     patch_friend_ex(work_dir)
     sys.path.insert(0, str(ROOT / "scripts"))
     patch_end_season(work_dir)
+    patch_house_rules(work_dir)
     for _, step in NATIVE_PATCHES:
-        step(work_dir / "lib" / "arm64-v8a" / "libgame.so", cfg)
+        for lib in game_libs(work_dir):
+            step(lib, cfg)
 
     print("\n[3/5] Rebuilding APK with Apktool + aapt2...")
     if unsigned_apk.exists():
