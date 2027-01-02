@@ -6,7 +6,10 @@ other amounts. With this patch it also reads these optional numbers from an even
 rules/event_archive.json (written by scripts/patch_event_scoring.py), and keeps its own number for each that is missing:
 
   clearAS        points for clearing stage S of area A, such as clear12
-  damageA        most points for damage in one turn in area A, such as damage7
+  damageA        most points for damage in one turn in area A, such as damage7. 100,000,000 or more means no limit: the
+                 points keep growing, and the rank is measured against 290,000 points (24.5 billion damage), the limit
+                 of the later events. The server has its own switch for this, which the JP rounds 55 and 56 use; without
+                 it the rank would be measured against the 100,000,000, so always C, and the overall rank with it
   received_max   most points for damage received; the points lost for damage shrink in proportion
   ko_max, ko_step  most points for KOs, and the points lost per KO
   chain_max      most points for the longest chain, reached at 100
@@ -20,7 +23,7 @@ import struct
 import sys
 from pathlib import Path
 
-from patch_native_clash import (Asm, add_imm, b, check_words, csel, ldr_x, mov64, mov_reg, mul,
+from patch_native_clash import (Asm, add_imm, b, check_words, cmp_reg, csel, ldr_x, mov64, mov_reg, mul,
                                 program_headers, sdiv, server_segment, str_x, sub_imm, sub_reg)
 
 SP, FP = 31, 29
@@ -29,6 +32,8 @@ AREA = 0x198                                    # sp offset: the area's number
 DAMAGE_MAX, RECEIVED_MAX, KO_MAX, CHAIN_MAX = -0xA0, -0x98, -0x90, -0x80        # x29 offsets: most points per category
 RECEIVED, KO, CHAIN = -0x40, -0x38, -0x28                                      # points before the limit
 KO_COUNT = -0x60
+UNCAPPED = 0x48                                 # sp offset: 1 if damage has no limit
+NO_LIMIT, FULL_RANK = 100_000_000, 290_000
 NATIVE = {"received_max": 150000, "ko_max": 75000, "ko_step": 12500, "chain_max": 15000}
 
 
@@ -39,6 +44,8 @@ def stop(why: str):
 
 def ldur(rt, rn, off): return 0xF8400000 | (off & 0x1FF) << 12 | rn << 5 | rt
 def stur(rt, rn, off): return 0xF8000000 | (off & 0x1FF) << 12 | rn << 5 | rt
+def str_w(rt, rn, off): return 0xB9000000 | (off // 4) << 10 | rn << 5 | rt
+def ldr_w(rt, rn, off): return 0xB9400000 | (off // 4) << 10 | rn << 5 | rt
 def add_lsl(rd, rn, rm, shift): return 0x8B000000 | rm << 16 | shift << 10 | rn << 5 | rd
 
 
@@ -65,7 +72,9 @@ def find(data: bytes) -> dict:
             (before, stur(0, FP, DAMAGE_MAX), "damage limit"),
             (before, add_imm(1, SP, AREA), "area's number"),
             (after, sub_imm(10, FP, -DAMAGE_MAX), "list of limits"),
-            (after, sub_imm(19, FP, 0x48), "list of points")):
+            (after, sub_imm(19, FP, 0x48), "list of points"),
+            (before, str_w(0, SP, UNCAPPED), "switch for no damage limit"),
+            (after, ldr_w(13, SP, UNCAPPED), "switch for no damage limit")):
         if wanted not in block:
             stop(f"the {what} is no longer where it was")
     return {"site": site, "resume": site + 4, "number": number, "seg": seg}
@@ -93,6 +102,10 @@ def build_code(base: int, f: dict) -> tuple:
     a.emit(*mov64(11, key("clear00")), add_lsl(11, 11, 10, 40), add_lsl(11, 11, MISSION_STAGE, 48), str_x(11, SP, 8))
     a.emit(mov_reg(0, EVENT), add_imm(1, SP, 0), ldur(2, FP, DAMAGE_MAX))
     a.call(f["number"])
+    a.emit(*mov64(8, NO_LIMIT), cmp_reg(0, 8))
+    a.branch("b.cond", "limit", "lt")
+    a.emit(*mov64(0, FULL_RANK), *mov64(8, 1), str_w(8, SP, UNCAPPED + 16))
+    a.label("limit")
     a.emit(stur(0, FP, DAMAGE_MAX))
     a.emit(mov_reg(0, EVENT), add_imm(1, SP, 8), mov_reg(2, CLEAR))
     a.call(f["number"])

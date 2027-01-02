@@ -44,8 +44,9 @@ BONUSES = [*(MST + n + r"\.ndjson" for n in ("F_UNIT_MST", "F_MISSION_MST", *(f"
            *(rf"{EN}{V}{s}\.dat" for s in ("9ligF2RJ", "q81b55dv", "xT67VZAS")), EN + r"mst_text\.bin"]
 VENV = ROOT / ".tools/venv/bin/python3"         # has the image library that some scripts need
 PYTHON = str(VENV) if VENV.is_file() else sys.executable
-# Ours, but Elvlin's own data has had the same fix since r53
-SETTLED = r"native/mst/(Ver\d+_)?M9K0SJgR\.(dat|i)|static/mst_decoded/F_SUBLIMATION_RECIPE_MST\.ndjson"
+# Ours, but Elvlin's own data has the same fix: the recipes since r53, the map archives since r59
+SETTLED = (r"native/mst/(Ver\d+_)?M9K0SJgR\.(dat|i)|static/mst_decoded/F_SUBLIMATION_RECIPE_MST\.ndjson"
+           r"|native/(common_lang|en)/sd/area/(Ver\d+_)?area_parade[23]_K4shv2U7\.cpk")
 
 ABILITIES = [MST + n + r"\.ndjson" for n in (
     "F_ABILITY_MST", "F_ABILITY_EXPLAIN_MST", "F_UNIT_SERIES_LV_ACQUIRE_MST", "F_SUBLIMATION_RECIPE_MST",
@@ -153,6 +154,10 @@ class Release:
         self.script("patch_monster_names.py", "--base", self.out, base, "--game-assets", self.assets(),
                     "--overlay", self.out / OVERLAY, "--out", folder)
 
+    def cutoff_text(self, folder: Path) -> None:
+        base = self.collect([rf"{EN}{V}a6kiwI22\.dat", TEXT + r"F_TEXT_RULE_DESCRIPTION\.ndjson"])
+        self.script("patch_release_cutoff_text.py", "--base", self.out, base, "--out", folder)
+
     def on_files(self, script: str, patterns: list, layout: str = "app"):
         return lambda folder: self.script(script, "--files", self.collect(patterns, layout), "--out", folder)
 
@@ -198,13 +203,10 @@ class Release:
         self.step(drops, self.on_overlay("patch_event_drops.py"), (posts,))
         self.step("Steel Castle coins and shop", self.on_overlay("patch_steel_castle.py"), (posts, drops))
         self.step("Monster names", self.names, (gear, "Event unit bonuses", posts, drops))
+        self.step("Dark Visions Abyss: rule text", self.cutoff_text, ("Monster names",))
         self.step("World of Visions ranking rewards", self.on_files("patch_event_ranking.py", [
             rf"native/mst/{V}Snj41EiQ\.dat", rf"native/mst/{V}RU2MH9o5\.dat", MST + r"F_SEASON_EVENT_REWARD_MST\.ndjson",
             *(TEXT + n + r"\.ndjson" for n in ("F_TEXT_ITEM_NAME", "F_TEXT_EMBLEM", "F_TEXT_RECIPE_BOOK_NAME"))]))
-        self.step("World of Visions maps", self.on_files("patch_event_maps.py", [
-            rf"native/mst/{V}Fvix6V0n\.dat",
-            *(rf"native/common_lang/sd/area/{V}area_parade{n}_K4shv2U7\.cpk" for n in (2, 3)),
-            *(rf"native/en/sd/area/area_parade{n}_K4shv2U7\.cpk" for n in (2, 3))]))
         self.step("Memory Fragment shops", self.on_files("patch_fragment_shops.py", [
             rf"native/mst/{V}FxLAYGHn\.dat", r"native/mst/FxLAYGHn\.i", MST + r"F_GACHA_STORE_MST\.ndjson",
             r"native/en/sd/banner/Ver1_banner2\.cpk", r"native/en/sd/banner/Ver328_banner1\.cpk"]))
@@ -222,6 +224,7 @@ class Release:
             "patch_clash_banners.py", "--game-assets", self.assets(), "--out", folder), (posts,))
         self.step(forms, lambda folder: self.script(
             "patch_clash_forms.py", "--overlay", folder / OVERLAY), (drops, posts))
+        self.step("Dark Visions: Global's final bosses", self.on_overlay("patch_dark_visions_bosses.py"), (posts, drops))
         self.step("Event coin summons", self.event_summons, (posts, drops, forms))
         self.step("Clash: rewards and gambits", self.on_files("patch_clash_tables.py", [
             *(rf"native/mst/{V}{s}\.dat" for s in ("a46f3a95", "RU2MH9o5", "SuM2XA05")),
@@ -290,7 +293,9 @@ def replaced(packs: list, new: list, made: set) -> list:
                 theirs.setdefault(stem(name), {})[name] = pack.id
     for name in sorted({n for p in packs if p.ours for n in p.files}):
         for other, pack in theirs.get(stem(name), {}).items():
-            if other == name and name not in made and not last[name].ours and not re.fullmatch(SETTLED, name):
+            if re.fullmatch(SETTLED, name):
+                continue
+            if other == name and name not in made and not last[name].ours:
                 found.append(f"{name}  (his: {pack})")
             elif other != name:
                 found.append(f"{name}: his {pack} has it as {Path(other).name}, so the game may not read ours any more")

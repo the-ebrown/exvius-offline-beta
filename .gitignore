@@ -28,8 +28,13 @@ branding/HelveticaNeue.ttf
 # Clash of Wills art: replaced versions, reference pictures and finished work lists stay local
 mods/cow_banners/art/before_redo/
 mods/cow_banners/refs/
+mods/dv_banners/refs/
+mods/dv_banners/art/before_redo/
 mods/cow_banners/REMAINING.md
 mods/cow_banners/roster_35.json
 
 # Banners of the Japanese version that ours are drawn from
 branding/series-bosses/source/
+
+# Dark Visions art: the work list for the remaining rounds stays local
+mods/dv_banners/REMAINING.md

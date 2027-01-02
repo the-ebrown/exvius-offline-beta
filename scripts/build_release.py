@@ -361,35 +361,35 @@ def patch_hidden_bars(work_dir: Path) -> None:
     text = paths[0].read_text(encoding="utf-8")
     start = text.find(".method public static titleInsets()Ljava/lang/String;")
     method = text[start:text.find(".end method", start)] if start >= 0 else ""
-    # v0 = the content view, v5 and v6 = top and bottom margin of the bars, v7 and v8 = free here
-    spot = re.compile(r"(getStableInsetBottom\(\)I\s+move-result v7\s+(?:\.line \d+\s+)?invoke-static \{v6, v7\}, "
-                      r"Ljava/lang/Math;->max\(II\)I\s+move-result v6\n)(\s+(?:\.line \d+\s+)?"
-                      r"sget v7, Landroid/os/Build\$VERSION;->SDK_INT:I\s+const/16 v8, 0x1c\n)")
-    if len(spot.findall(method)) != 1 or not re.search(r"getStableInsetTop.*?move-result v5\n", method, re.S):
+    # v0 = the content view, v5 and v6 = top and bottom margin of the bars, v9 and v10 = free here (set just after)
+    spot = re.compile(r"(\n\s+(?:\.line \d+\s+)?sget v9, Landroid/os/Build\$VERSION;->SDK_INT:I\s+const/16 v10, 0x1c\n)")
+    bars = [rf"getStableInset{side}\(\)I\s+move-result v\d+\s+(?:\.line \d+\s+)?invoke-static \{{v{r}, v\d+\}}, "
+            rf"Ljava/lang/Math;->max\(II\)I\s+move-result v{r}\n" for side, r in (("Top", 5), ("Bottom", 6))]
+    if len(spot.findall(method)) != 1 or not all(re.search(b, method[:spot.search(method).start() + 1]) for b in bars):
         sys.exit("SaveSlots.titleInsets() changed: check how the game gets its screen margins.")
-    patched = spot.sub(lambda m: m[1] + """
+    patched = spot.sub(lambda m: """
     invoke-virtual {v0}, Landroid/view/View;->getWidth()I
 
-    move-result v7
+    move-result v9
 
     invoke-virtual {v0}, Landroid/view/View;->getHeight()I
 
-    move-result v8
+    move-result v10
 
-    if-ge v7, v8, :exvius_keep_bars
+    if-ge v9, v10, :exvius_keep_bars
 
-    mul-int/lit8 v7, v7, 0x10
+    mul-int/lit8 v9, v9, 0x10
 
-    mul-int/lit8 v8, v8, 0x9
+    mul-int/lit8 v10, v10, 0x9
 
-    if-gt v8, v7, :exvius_keep_bars
+    if-gt v10, v9, :exvius_keep_bars
 
     const/4 v5, 0x0
 
     const/4 v6, 0x0
 
     :exvius_keep_bars
-""" + m[2], method)
+""" + m[1], method)
     paths[0].write_text(text.replace(method, patched, 1), encoding="utf-8")
     print("  Hidden system bars no longer squeeze the pages on 9:16 screens")
 
@@ -635,6 +635,21 @@ def patch_tower_espers_step(lib: Path, cfg: dict) -> None:
     patch_native_tower_espers.apply(lib)
 
 
+def patch_unit_exp_step(lib: Path, cfg: dict) -> None:
+    import patch_native_unit_exp
+    patch_native_unit_exp.apply(lib)
+
+
+def patch_page_text_step(lib: Path, cfg: dict) -> None:
+    import patch_native_page_text
+    patch_native_page_text.apply(lib)
+
+
+def patch_release_cutoff_step(lib: Path, cfg: dict) -> None:
+    import patch_native_release_cutoff
+    patch_native_release_cutoff.apply(lib)
+
+
 def patch_friend_points_step(lib: Path, cfg: dict) -> None:
     import patch_native_friend_points
     patch_native_friend_points.apply(lib)
@@ -668,6 +683,9 @@ NATIVE_PATCHES = [
     ("Folders and menu: parts stay where the page puts them", patch_layout_lookup_step),
     ("House Rules button on the menu page", patch_menu_button_step),
     ("Friend Points (+10 FP with friend unit in all modes)", patch_friend_points_step),
+    ("Units get their own EXP bonus", patch_unit_exp_step),
+    ("Web pages with normal text size", patch_page_text_step),
+    ("Dark Visions Abyss without the release cutoff", patch_release_cutoff_step),
 ]
 
 
