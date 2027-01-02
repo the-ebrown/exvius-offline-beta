@@ -25,6 +25,7 @@ Standalone check:
 from __future__ import annotations
 
 import argparse
+import re
 import struct
 import sys
 from pathlib import Path
@@ -63,11 +64,12 @@ PATTERN_SPECIAL = bytes.fromhex(
 #   mov w8, #0x10 ; mov x9, #0x6f71 ; cmp x0, #0 ; strb w8, [sp, #0x80] ;
 #   movk x9, #0x5033, lsl #16 ; csel x22, x24, x0, eq ; sturb w8, [x29, #-0xe0] ;
 #   mov x8, #0x7536 ; movk x9, #0x4345, lsl #32 ; movk x8, #0x5949, lsl #16
-PATTERN_MISSION_END = bytes.fromhex(
-    "08028052" "29ee8dd2" "1f0000f1" "e8030239"
-    "6906aaf2" "1603809a" "a8031238" "c8a68ed2"
-    "a968c8f2" "2829abf2"
-)
+# The stack place in strb and the register that csel writes differ per release, so they may be anything.
+PATTERN_MISSION_END = re.compile(
+    re.escape(bytes.fromhex("08028052" "29ee8dd2" "1f0000f1"))
+    + rb"\xe8[" + b"".join(b"\\x%02x" % n for n in range(3, 256, 4)) + rb"][\x00-\x3f]\x39"   # strb w8, [sp, #n]
+    + re.escape(bytes.fromhex("6906aaf2")) + rb"[\x00-\x1f]\x03\x80\x9a"                     # csel xn, x24, x0, eq
+    + re.escape(bytes.fromhex("a8031238" "c8a68ed2" "a968c8f2" "2829abf2")), re.S)
 
 
 def stop(why: str) -> None:
@@ -97,15 +99,9 @@ def decode_bcond(data: bytes, file_off: int, va: int) -> int:
     return va + imm * 4
 
 
-def find_unique(data: bytes, pattern: bytes, label: str) -> int:
-    hits: list[int] = []
-    pos = 0
-    while True:
-        idx = data.find(pattern, pos)
-        if idx < 0:
-            break
-        hits.append(idx)
-        pos = idx + 4
+def find_unique(data: bytes, pattern: bytes | re.Pattern, label: str) -> int:
+    regex = pattern if isinstance(pattern, re.Pattern) else re.compile(re.escape(pattern), re.S)
+    hits = [m.start() for m in regex.finditer(data) if m.start() % 4 == 0]
     if len(hits) != 1:
         stop(f"expected 1 match for {label}, found {len(hits)}")
     return hits[0]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pages that move their own parts keep them moved. A fix for Elvlin's v0.2.14, inside libgame.so.
+"""Pages that move their own parts keep them moved. A fix for Elvlin's v0.2.14 and later, inside libgame.so.
 
 LayoutCacheList::getObject fits every place to the screen since v0.2.14. It keeps the place from the first look and
 writes the fitted one again at every later look, over anything a page changed in between. So folders on the Vortex
@@ -25,9 +25,9 @@ from patch_native_clash import bl, check_words, program_headers, ret, server_seg
 from patch_native_clash_layout import Code, jump
 
 LOOKUP = "_ZN15LayoutCacheList9getObjectERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEb"
-PLACE, ENTRY, FIRST, LAST = 9, 21, 0x48, 0x90          # x9 = the place, x21 = its entry: first look, and our 16 bytes
+PLACE, ENTRY, FIRST, LAST = 9, 20, 0x48, 0x90          # x9 = the place, x20 = its entry: first look, and our 16 bytes
 NOP, SIZE, BIGGER = 0xD503201F, 0x52801200, 0x52801400  # mov w0, #0x90 -> #0xa0
-ADDED = (0xAA0003F5, 0xFFF8001F, 0x36000001)            # mov x21, x0 ; tbz w1, #0: after adding an entry
+ADDED = (0xAA0003F4, 0xFFF8001F, 0x36000001)            # mov x20, x0 ; tbz w1, #0: after adding an entry
 
 
 def pair_s(load: bool, a: int, b: int, base: int, at: int) -> int:
@@ -38,7 +38,9 @@ def pair_d(a: int, b: int, base: int, at: int) -> int:
     return 0x6D400000 | at // 8 << 15 | b << 10 | base << 5 | a
 
 
-WRITE = [pair_s(False, 3, 0, PLACE, 0x24), pair_s(False, 2, 1, PLACE, 0x2C)]
+# How he writes the fitted place: stp s1, s0 ; str s2 ; ldr d0, [sp, #0x18] ; fcvt s0, d0 ; str s0
+WRITE = [pair_s(False, 1, 0, PLACE, 0x24), 0xBD002D22, 0xFD400FE0, 0x1E624000, 0xBD003120]
+HEIGHT = [0xFD400FE3, 0x1E624063]                       # ldr d3, [sp, #0x18] ; fcvt s3, d3: what our code needs first
 
 FOLDER = "_ZN16GateDungeonScene9setLayoutEv"
 OFFSET = b"gate_banner_offset\0"
@@ -56,7 +58,7 @@ def find(data: bytes) -> dict:
     code = Code(data)
     va, _ = code.game.symbol(LOOKUP)
     words = code.words(va, 0x800)                       # the size in the symbol table is the original game's, too small
-    writes = [i for i in range(len(words) - 1) if list(words[i:i + 2]) == WRITE]
+    writes = [i for i in range(len(words) - 1) if list(words[i:i + len(WRITE)]) == WRITE]
     adds = [i for i in range(len(words) - 2) if words[i] >> 26 == 0x25 and words[i + 1] == ADDED[0]
             and words[i + 2] & ADDED[1] == ADDED[2]]
     if len(writes) != 1 or len(adds) != 1:
@@ -66,8 +68,9 @@ def find(data: bytes) -> dict:
     body = code.words(add, 0x200)
     sizes = [i for i in range(len(body) - 1) if body[i] == SIZE and body[i + 1] >> 26 == 0x25]
     # Room for our bytes: nothing may use the entry past 0x90. The last field is str x9, [x20, #0x88]
+    loads = {w & ~31 for w in words}
     if len(sizes) != 1 or 0xF9004689 not in body or not all(
-            0xFD400000 | at // 8 << 10 | ENTRY << 5 | 4 in words for at in range(FIRST, FIRST + 32, 8)):  # ldr d4
+            0xFD400000 | at // 8 << 10 | ENTRY << 5 in loads for at in range(FIRST, FIRST + 32, 8)):  # ldr d, [x20, #at]
         stop("its entries are kept differently")
     va, _ = code.game.symbol(FOLDER)
     words = code.words(va, 0x400)
@@ -93,7 +96,8 @@ def build_code() -> list:
     first = [pair_d(16, 17, ENTRY, FIRST), pair_d(18, 19, ENTRY, FIRST + 16),
              *(0x1E624000 | r << 5 | r for r in (16, 17, 18, 19))]
     last = [pair_s(True, 16, 17, ENTRY, LAST), pair_s(True, 18, 19, ENTRY, LAST + 8)]
-    write = WRITE + [pair_s(False, 3, 0, ENTRY, LAST), pair_s(False, 2, 1, ENTRY, LAST + 8), ret()]
+    write = [pair_s(False, 1, 0, PLACE, 0x24), pair_s(False, 2, 3, PLACE, 0x2C),
+             pair_s(False, 1, 0, ENTRY, LAST), pair_s(False, 2, 3, ENTRY, LAST + 8), ret()]
     # still as at the first look -> write; still as written last -> write; else the page changed it -> leave it
     return now + first + same(1 + len(last) + 5 + 1) + last + same(2) + [ret()] + write
 
@@ -110,7 +114,8 @@ def apply(lib: Path, check_only: bool = False, verbose: bool = False) -> None:
     later = [p["offset"] for p in program_headers(bytes(data)) if p["offset"] > seg["offset"]]
     if end > min(later, default=len(data)) or any(data[cave:end]):
         stop("no free space after the server code")
-    edits = {f["write"]: bl(f["write"], cave_va), f["write"] + 4: NOP, f["size"]: BIGGER,
+    at = f["write"]
+    edits = {at: HEIGHT[0], at + 4: HEIGHT[1], at + 8: bl(at + 8, cave_va), at + 12: NOP, at + 16: NOP, f["size"]: BIGGER,
              **{f["name"] + 4 * i: word for i, word in NO_NAME.items()}}
     listing = [line for at, w in edits.items() for line in check_words([w], at)] + check_words(words, cave_va)
     if verbose:
